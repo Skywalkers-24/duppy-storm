@@ -169,3 +169,28 @@ html, body { overflow-x: hidden; }
 /* Same box for the map and its loading placeholder: no layout shift when the map chunk arrives. */
 .map { display: block; aspect-ratio: 2 / 1; height: auto; max-height: 36vh; }
 .map-loading { width: 100%; }
+
+/* Painted art (public/img, built by `make images`) */
+img { max-width: 100%; }
+.banner { position: relative; margin: 0; border-radius: 20px; overflow: hidden; aspect-ratio: 16 / 7; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.banner-scene { width: 100%; height: 100%; object-fit: cover; object-position: center 60%; display: block; }
+.banner-duppy { position: absolute; right: 4%; bottom: -6%; width: 26%; height: auto; filter: drop-shadow(0 6px 10px rgba(0,0,0,.3)); animation: float 4s ease-in-out infinite; }
+.hero-logo { width: 96px; height: 96px; flex: none; animation: spin 40s linear infinite; }
+.q-duppy { width: 88px; height: 88px; align-self: center; animation: float 4s ease-in-out infinite; }
+.hud-title { display: flex; gap: 10px; align-items: center; }
+.hud-duppy { width: 56px; height: 56px; flex: none; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 60%, transparent)); transition: transform .4s ease; }
+.stage-terror .hud-duppy, .stage-landfall .hud-duppy { animation: float 1.6s ease-in-out infinite; }
+/* The village behind the replay. A theme-coloured veil keeps every piece of text readable. */
+.scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 1.2s ease; }
+.scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 90%, transparent) 0%, color-mix(in srgb, var(--bg) 72%, transparent) 45%, color-mix(in srgb, var(--bg) 90%, transparent) 100%); transition: background 1.2s ease; }
+.pack { flex-direction: row; align-items: center; gap: 10px; }
+.pack-icon { width: 40px; height: 40px; flex: none; }
+.pack-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.check { align-items: center; }
+.check-icon { width: 32px; height: 32px; flex: none; }
+.with-icon { display: flex; align-items: center; gap: 8px; }
+.result-art { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 20px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+@keyframes float { 50% { transform: translateY(-6px); } }
+html[data-calm='true'] .banner-duppy, html[data-calm='true'] .q-duppy, html[data-calm='true'] .hud-duppy, html[data-calm='true'] .hero-logo { animation: none; }
+@media print { .banner, .q-duppy, .scene, .result-art, .check-icon { display: none; } }

@@ -4,30 +4,50 @@ import { curvePath, downsample, xAt } from '../../core/curve'
 import { STORMS } from '../../data/storms'
 import type { Key } from '../../i18n'
 import { useApp } from '../ctx'
+import { img } from '../assets'
 
-function drawCard(opts: { title: string; score: string; storm: string; tag: string; ok: boolean }): HTMLCanvasElement | null {
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const i = new Image()
+    i.onload = () => resolve(i)
+    i.onerror = () => resolve(null)
+    i.src = src
+  })
+}
+
+/** 1080 x 1350 share card: the painted storm-to-sunrise background with a dark panel so the text stays readable. */
+async function drawCard(opts: { title: string; score: string; storm: string; tag: string; ok: boolean }): Promise<HTMLCanvasElement | null> {
   const c = document.createElement('canvas')
   c.width = 1080
   c.height = 1350
   const x = c.getContext('2d')
   if (!x) return null
-  const g = x.createLinearGradient(0, 0, 0, c.height)
-  g.addColorStop(0, opts.ok ? '#f4ecdc' : '#0f161a')
-  g.addColorStop(1, opts.ok ? '#9ad7cf' : '#040607')
-  x.fillStyle = g
-  x.fillRect(0, 0, c.width, c.height)
-  x.fillStyle = opts.ok ? '#14262c' : '#f0f4f3'
+  const [bg, logo] = await Promise.all([loadImage(img('share-card-bg.jpg')), loadImage(img('logo-mark.webp'))])
+  if (bg) x.drawImage(bg, 0, 0, c.width, c.height)
+  else {
+    const g = x.createLinearGradient(0, 0, 0, c.height)
+    g.addColorStop(0, '#0f161a')
+    g.addColorStop(1, '#9ad7cf')
+    x.fillStyle = g
+    x.fillRect(0, 0, c.width, c.height)
+  }
+  x.fillStyle = 'rgba(4, 6, 7, 0.62)'
+  x.beginPath()
+  x.roundRect(90, 300, 900, 760, 48)
+  x.fill()
+  if (logo) x.drawImage(logo, 440, 330, 200, 200)
   x.textAlign = 'center'
-  x.font = 'bold 84px sans-serif'
-  x.fillText('Duppy Storm', 540, 240)
-  x.font = 'bold 72px sans-serif'
-  wrap(x, opts.title, 540, 560, 900, 90)
-  x.font = '52px sans-serif'
-  wrap(x, opts.score, 540, 800, 900, 70)
-  x.font = '44px sans-serif'
-  x.fillText(opts.storm, 540, 1000)
-  x.font = 'italic 44px sans-serif'
-  x.fillText(opts.tag, 540, 1240)
+  x.fillStyle = '#f0f4f3'
+  x.font = 'bold 76px sans-serif'
+  x.fillText('Duppy Storm', 540, 610)
+  x.fillStyle = opts.ok ? '#b8f2a2' : '#ff9484'
+  x.font = 'bold 62px sans-serif'
+  wrap(x, opts.title, 540, 720, 820, 76)
+  x.fillStyle = '#f0f4f3'
+  x.font = '46px sans-serif'
+  wrap(x, opts.score, 540, 880, 820, 60)
+  x.font = 'italic 40px sans-serif'
+  wrap(x, `${opts.storm} · ${opts.tag}`, 540, 1000, 820, 50)
   return c
 }
 
@@ -73,26 +93,27 @@ export function Survived() {
   }, [ok, calm])
 
   const card = () => drawCard({ title, score, storm: `${storm.name} ${storm.year}`, tag: t('app.tagline'), ok })
-  const download = () => {
-    const c = card()
+  const download = async () => {
+    const c = await card()
     if (!c) return
     const a = document.createElement('a')
     a.href = c.toDataURL('image/png')
     a.download = 'duppy-storm.png'
     a.click()
   }
-  const share = () => {
-    const c = card()
+  const share = async () => {
+    const c = await card()
     c?.toBlob((blob) => {
-      if (!blob) return download()
+      if (!blob) return void download()
       const file = new File([blob], 'duppy-storm.png', { type: 'image/png' })
       if (navigator.canShare?.({ files: [file] })) void navigator.share({ files: [file], title: t('app.title'), text: `${title}. ${score}` }).catch(() => undefined)
-      else download()
+      else void download()
     })
   }
 
   return (
     <main className={`screen survived ${ok ? 'ok' : 'bad'}`} id="main">
+      <img className="result-art" src={img(ok ? "survived.webp" : "found-the-gaps.webp")} alt="" width={960} height={640} />
       <h1 className="title">{title}</h1>
       <p className="tagline">{score}</p>
 

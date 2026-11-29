@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 e2e-artifacts
+
+# Original art (25 MB). Optimised copies live in public/img and are committed.
+assets-src/
+*.zip

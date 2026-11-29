@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadStormMap } from '../components/load-map'
+import { img } from '../assets'
 import type { HouseholdProfile, HouseType } from '../../core/types'
 import type { Key } from '../../i18n'
 import { useApp } from '../ctx'
@@ -59,6 +60,7 @@ export function Questionnaire() {
       <output className="muted">{t('q.step', { n: i + 1, total: STEPS.length })}</output>
       <progress className="progress" max={STEPS.length} value={i + 1} aria-hidden="true" />
 
+      <img className="q-duppy" src={img("duppy-calm.webp")} alt="" width={88} height={88} />
       <fieldset className="q-field">
         <legend className="q-title">{t(step.label)}</legend>
 

@@ -7,6 +7,7 @@ import type { Key } from '../../i18n'
 import { Synth } from '../audio/synth'
 import { loadStormMap } from '../components/load-map'
 import { useApp } from '../ctx'
+import { kitIcon, mascotFor, scene } from "../assets"
 import { Cracks, Flashlight, Lightning, RainCanvas } from '../effects/Effects'
 
 // The map brings the 50m world data (the biggest asset), so it loads only when the replay opens.
@@ -134,15 +135,23 @@ export function Replay() {
 
   return (
     <main className={`screen replay stage-${stage}${!calm && (stage === 'terror' || stage === 'landfall') ? ' tremble' : ''}`} id="main">
+      {/* The village: calm by day, cross-fading to the haunted night as dread rises. */}
+      <div className="scene" aria-hidden="true">
+        <img {...scene("hero-calm")} sizes="100vw" alt="" />
+        <img {...scene("hero-haunted")} sizes="100vw" alt="" style={{ opacity: Math.min(1, Math.max(0, (dread - 12) / 45)) }} />
+      </div>
       <RainCanvas dread={dread} calm={calm} />
       <Cracks dread={dread} calm={calm} />
       <Lightning stage={stage} calm={calm} running={playing} onThunder={() => sound && synth.current.thunder()} />
       <Flashlight stage={stage} calm={calm} />
 
       <div className="hud">
+        <div className="hud-title">
+          <img className="hud-duppy" src={mascotFor(stage)} alt="" width={56} height={56} />
         <h1 className="q-title">
           {t('replay.title')} · {storm.name} {storm.year}
         </h1>
+        </div>
         <p className="muted">
           {placeName} · {cat > 0 ? t('replay.category', { n: cat }) : t('replay.tropical')} · {Math.round(s.kt)} kt ·{' '}
           {s.hoursToClosest >= 0 ? t('replay.eta', { h: hours }) : t('replay.etaPast', { h: hours })}
@@ -192,6 +201,8 @@ export function Replay() {
         {packed.length === 0 && <p className="muted">{t('replay.tap')}</p>}
         <div className="pack-grid">
           {items.map((k) => (
+            // The visible item name and quantity are the button's name; the linter cannot see runtime text. axe checks it in tests/e2e/a11y.spec.ts.
+            // oxlint-disable-next-line jsx-a11y/control-has-associated-label
             <button
               key={k.id}
               type="button"
@@ -199,10 +210,13 @@ export function Replay() {
               className={`pack${packed.includes(k.id) ? ' on' : ''}${k.priority === 'critical' && !packed.includes(k.id) && (stage === 'terror' || stage === 'landfall') ? ' haunt' : ''}`}
               onClick={() => pack(k.id)}
             >
-              <span>{t(`kit.${k.id}` as Key)}</span>
-              <small>
-                {k.quantity} {t(`unit.${k.unit}` as Key)}
-              </small>
+              <img className="pack-icon" src={kitIcon(k.id)} alt="" width={40} height={40} loading="lazy" />
+              <span className="pack-text">
+                <span>{t(`kit.${k.id}` as Key)}</span>
+                <small>
+                  {k.quantity} {t(`unit.${k.unit}` as Key)}
+                </small>
+              </span>
             </button>
           ))}
         </div>

@@ -22,3 +22,6 @@ storms: ; $(DOCKER) run --rm -v "$(PWD)":/app -w /app python:3.14-slim python sc
 e2e:
 	$(DOCKER) build -f Dockerfile.e2e -t duppy-storm:e2e .
 	mkdir -p e2e-artifacts && $(DOCKER) run --rm --ipc=host -v "$(PWD)/e2e-artifacts":/app/e2e-artifacts duppy-storm:e2e
+# Optimise the original art pack in assets-src/ into public/img (sharp in a throwaway container)
+.PHONY: images
+images: ; $(DOCKER) run --rm -v "$(PWD)":/app -w /app node:26 sh -c "npm i --silent --no-audit --no-fund --prefix /tmp/sharp sharp && node scripts/optimize-images.mjs"

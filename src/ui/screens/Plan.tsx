@@ -6,6 +6,7 @@ import { readiness } from '../../core/plan'
 import type { EmergencyCard, KitCategory } from '../../core/types'
 import type { Key } from '../../i18n'
 import { useApp } from '../ctx'
+import { img, kitIcon } from '../assets'
 
 const ORDER: KitCategory[] = ['water', 'food', 'health', 'light', 'tools', 'baby', 'pets', 'comfort']
 
@@ -68,6 +69,7 @@ export function Plan() {
               {items.map((k) => (
                 <label key={k.id} className={`check p-${k.priority}`}>
                   <input type="checkbox" checked={ticked.includes(k.id)} onChange={() => toggleTick(k.id)} />
+                  <img className="check-icon" src={kitIcon(k.id)} alt="" width={32} height={32} loading="lazy" />
                   <span>
                     {t(`kit.${k.id}` as Key)}
                     <small>
@@ -107,7 +109,8 @@ export function Plan() {
       </section>
 
       <section className="card" aria-labelledby="doc-h">
-        <h2 id="doc-h" className="h2">
+        <h2 id="doc-h" className="h2 with-icon">
+          <img src={img("kit-documents.webp")} alt="" width={32} height={32} loading="lazy" />
           {t('plan.documents')}
         </h2>
         <ul className="list">

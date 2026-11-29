@@ -5,30 +5,7 @@ import { fetchLiveStorms, type LiveResult } from '../../core/storms-live'
 import { PLACES } from '../../data/locations'
 import { STORMS } from '../../data/storms'
 import { useApp } from '../ctx'
-
-/** Decorative spiral. Spins slowly unless Calm mode or reduced motion is on (see CSS). */
-function HeroStorm() {
-  const arm = (() => {
-    let d = ''
-    for (let i = 0; i <= 28; i++) {
-      const f = i / 28
-      const th = f * 2.4 * Math.PI
-      const r = 46 * (0.1 + 0.9 * f)
-      d += `${i ? 'L' : 'M'}${(60 + r * Math.cos(th)).toFixed(1)},${(60 + r * Math.sin(th)).toFixed(1)}`
-    }
-    return d
-  })()
-  return (
-    <svg className="hero-storm" viewBox="0 0 120 120" aria-hidden="true">
-      <circle cx="60" cy="60" r="58" className="hero-halo" />
-      <g className="hero-spin">
-        <path d={arm} className="hero-arm" fill="none" />
-        <path d={arm} className="hero-arm" fill="none" transform="rotate(180 60 60)" />
-      </g>
-      <circle cx="60" cy="60" r="4" className="hero-eye" />
-    </svg>
-  )
-}
+import { img, scene } from "../assets"
 
 const LIVE_ENABLED = import.meta.env.VITE_LIVE_ENABLED === 'true'
 
@@ -63,8 +40,12 @@ export function Start() {
 
   return (
     <main className="screen start" id="main">
+      <figure className="banner">
+        <img className="banner-scene" {...scene("hero-calm")} sizes="(max-width: 760px) 100vw, 760px" alt="" width={960} height={540} fetchPriority="high" />
+        <img className="banner-duppy" src={img("duppy-calm.webp")} alt="" width={160} height={160} />
+      </figure>
       <motion.div className="hero" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }}>
-        <HeroStorm />
+        <img className="hero-logo" src={img("logo-mark.webp")} alt="" width={96} height={96} />
         <div>
           <h1 className="title">{t('app.title')}</h1>
           <p className="tagline">{t('app.tagline')}</p>

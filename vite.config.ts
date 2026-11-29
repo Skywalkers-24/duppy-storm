@@ -11,7 +11,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ["icons/favicon-64.png", "icons/apple-touch-icon.png"],
       manifest: {
         name: 'Duppy Storm',
         short_name: 'Duppy Storm',
@@ -19,10 +19,23 @@ export default defineConfig({
         theme_color: '#0f161a',
         background_color: '#0f161a',
         display: 'standalone',
-        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        icons: [
+          { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,json,woff2,woff}'],
+        globPatterns: ["**/*.{js,css,html,svg,json,woff2,woff,webp,png,jpg}"],
+        // Large scene images are fetched on first use and then cached, so the offline download stays small.
+        globIgnores: ["**/*-1600.webp", "og-image.jpg"],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.endsWith("-1600.webp"),
+            handler: "CacheFirst",
+            options: { cacheName: "scenes", expiration: { maxEntries: 6 } },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 6_000_000,
       },
     }),
