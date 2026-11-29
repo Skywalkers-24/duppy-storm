@@ -32,6 +32,7 @@ export const en = {
   'sound.off': 'Sound off',
   'start.where': 'Where do you live?',
   'start.useLocation': 'Use my location',
+  'start.myLocation': 'Your location',
   'start.locating': 'Finding you…',
   'start.locationDenied': 'Location not available. Pick a place from the list.',
   'start.storm': 'Which real storm should haunt you?',

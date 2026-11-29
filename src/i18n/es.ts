@@ -34,6 +34,7 @@ export const es: Dict = {
   'sound.off': 'Sonido desactivado',
   'start.where': '¿Dónde vives?',
   'start.useLocation': 'Usar mi ubicación',
+  'start.myLocation': 'Tu ubicación',
   'start.locating': 'Buscándote…',
   'start.locationDenied': 'Ubicación no disponible. Elige un lugar de la lista.',
   'start.storm': '¿Qué tormenta real te perseguirá?',

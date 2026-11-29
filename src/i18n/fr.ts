@@ -34,6 +34,7 @@ export const fr: Dict = {
   'sound.off': 'Son désactivé',
   'start.where': 'Où habitez-vous ?',
   'start.useLocation': 'Utiliser ma position',
+  'start.myLocation': 'Votre position',
   'start.locating': 'Recherche en cours…',
   'start.locationDenied': 'Position indisponible. Choisissez un lieu dans la liste.',
   'start.storm': 'Quelle vraie tempête va vous hanter ?',

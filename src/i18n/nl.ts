@@ -34,6 +34,7 @@ export const nl: Dict = {
   'sound.off': 'Geluid uit',
   'start.where': 'Waar woon je?',
   'start.useLocation': 'Gebruik mijn locatie',
+  'start.myLocation': 'Jouw locatie',
   'start.locating': 'Je wordt gezocht…',
   'start.locationDenied': 'Locatie niet beschikbaar. Kies een plaats uit de lijst.',
   'start.storm': 'Welke echte storm moet je achtervolgen?',

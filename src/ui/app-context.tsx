@@ -82,7 +82,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const plan = useMemo(() => generatePlan(state.profile), [state.profile])
   const place = PLACES.find((p) => p.id === state.placeId) ?? PLACES[0]
   const user = state.custom ?? place
-  const placeName = state.custom ? '📍' : place.name
+  const placeName = state.custom ? `📍 ${translate(state.lang, 'start.myLocation')}` : place.name
   const t = useCallback<AppCtx['t']>((k, vars) => translate(state.lang, k, vars), [state.lang])
 
   const value: AppCtx = {

@@ -56,7 +56,7 @@ export function Questionnaire() {
   }
 
   return (
-    <main className="screen" id="main">
+    <main className="screen questions-screen" id="main">
       <output className="muted">{t('q.step', { n: i + 1, total: STEPS.length })}</output>
       <progress className="progress" max={STEPS.length} value={i + 1} aria-hidden="true" />
 
