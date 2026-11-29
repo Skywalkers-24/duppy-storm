@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Check every planning number has a source",
+  "description": "When guidance.ts changes, verify each number has a source (or is marked illustrative) and the water rule still matches Ready.gov.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/core/guidance.ts"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "src/core/guidance.ts was just edited.\n\n1. Every entry must be { value, source, illustrative? }. A number without a real source must have illustrative: true and say it is a planning assumption.\n2. For any entry that cites Ready.gov, NHC or CDEMA, use the fetch MCP server to read the page and confirm the wording still supports the number. Paraphrase; never copy more than a short phrase.\n3. Run `make test` in Docker and confirm tests/unit/guidance.test.ts and tests/property/plan.property.test.ts pass.\n4. Run the safety-reviewer agent checklist on the change.\n5. Report each number, its source, and whether it is illustrative."
+  },
+  "workspaceFolderName": "duppy-storm",
+  "shortName": "guidance-sources"
+}

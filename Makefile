@@ -1,0 +1,24 @@
+# Always use Docker. Never run npm/node on the host.
+DOCKER ?= /Applications/Docker.app/Contents/Resources/bin/docker
+export PATH := /Applications/Docker.app/Contents/Resources/bin:$(PATH)
+C = $(DOCKER) compose
+
+.PHONY: image dev test lint build check add lock clean
+image: ; $(C) build
+dev:   ; $(C) up dev
+test:  ; $(C) run --rm test
+lint:  ; $(C) run --rm lint
+build: ; $(C) run --rm build
+check: lint test build
+# make add PKG="zustand" or make add PKG="-D some-dev-pkg"
+add:   ; $(DOCKER) run --rm -v "$(PWD)":/app -w /app node:26-alpine npm install $(PKG) --no-audit --no-fund && $(C) build
+lock:  ; $(DOCKER) run --rm -v "$(PWD)":/app -w /app node:26-alpine npm install --package-lock-only --no-audit --no-fund
+clean: ; $(C) down --rmi local --volumes --remove-orphans
+# Rebuild storm tracks from NOAA HURDAT2 (Python 3.14 in Docker, stdlib only)
+.PHONY: storms
+storms: ; $(DOCKER) run --rm -v "$(PWD)":/app -w /app python:3.14-slim python scripts/build_storms.py
+# End-to-end tests; screenshots land in ./e2e-artifacts
+.PHONY: e2e
+e2e:
+	$(DOCKER) build -f Dockerfile.e2e -t duppy-storm:e2e .
+	mkdir -p e2e-artifacts && $(DOCKER) run --rm --ipc=host -v "$(PWD)/e2e-artifacts":/app/e2e-artifacts duppy-storm:e2e

@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Log spec progress for the Kiro write-up",
+  "description": "When a spec's tasks.md changes, add a dated line to docs/KIRO_WRITEUP.md so the write-up stays honest and current.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [".kiro/specs/**/tasks.md"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "{filePath} was just edited. Open docs/KIRO_WRITEUP.md and add ONE line to the 'Running log' section: the date, the spec name, which tasks changed state, and one concrete thing Kiro did (a bug a property test found, a requirement that clarified the code, a hook that fired). Use plain words and real facts only. Do not claim a Kiro feature that was not used. Do not rewrite other sections."
+  },
+  "workspaceFolderName": "duppy-storm",
+  "shortName": "spec-progress-log"
+}

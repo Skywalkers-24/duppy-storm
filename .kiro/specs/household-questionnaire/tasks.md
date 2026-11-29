@@ -1,0 +1,22 @@
+# Implementation Plan: Household Questionnaire
+
+- [x] 1. Define the nine steps as a typed list
+  - _Requirements: 1.1_
+- [x] 2. Build counters, choices and the progress display
+  - Counters 0..20; choices as radio inputs; step counter as `output`
+  - _Requirements: 1.2, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3_
+- [x] 3. Wire navigation and saving
+  - Back, Next, "Make my plan"; draft kept local; confirm saves profile, sets `hasPlan`, clears ticks and packed items, opens the replay
+  - _Requirements: 1.3, 1.4, 4.1, 4.2, 4.3_
+- [x] 4. Translate every string into en, es, fr, nl
+  - _Requirements: 5.1_
+- [ ] 5. Write component tests with Testing Library and fast-check
+  - **Property 1: Draft isolation**
+  - **Property 2: Confirm effect**
+  - **Property 3: Bounds** with random plus/minus sequences
+  - **Property 4: Language switch keeps answers**
+  - **Validates: Requirements 2.1, 4.2, 4.3, 5.2**
+- [ ] 6. Keyboard and screen-reader pass
+  - **Property 5: Keyboard only** (Playwright `keyboard.press`); check with a screen reader on a phone
+  - **Validates: Requirements 3.1, 3.2, 3.3**
+- [ ] 7. Checkpoint: `make check` and `make e2e` pass

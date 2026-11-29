@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Sync translations when English changes",
+  "description": "When en.ts changes, make sure es.ts, fr.ts and nl.ts have exactly the same keys and placeholders, then run the i18n test in Docker.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/i18n/en.ts"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "src/i18n/en.ts was just edited.\n\n1. Compare its keys with src/i18n/es.ts, fr.ts and nl.ts. List any key that is missing, extra, or whose {placeholders} differ.\n2. Add or fix each one in all three languages. Use plain, short wording and the formal 'you' where the language has one. Do not translate place or storm names.\n3. If a safety sentence (disclaimer, note.*, advice.template, anything about evacuation or medicine) changed, translate it carefully and mention it in docs/KIRO_WRITEUP.md as needing native-speaker review.\n4. Run `make test` (Docker only, never host npm) and confirm tests/unit/i18n.test.ts passes.\n5. Report which keys you changed."
+  },
+  "workspaceFolderName": "duppy-storm",
+  "shortName": "i18n-sync"
+}

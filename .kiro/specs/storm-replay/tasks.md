@@ -1,0 +1,41 @@
+# Implementation Plan: Storm Replay
+
+- [x] 1. Build the real data
+  - Write `scripts/build_storms.py` (Python 3.14, stdlib only) and run it with `make storms`
+  - Output 5 storms (Ivan, Irma, Maria, Dorian, Beryl) plus `index.json`
+  - _Requirements: 1.1, 1.2, 1.3, 6.1, 6.2_
+- [x] 1.1 Write the data test
+  - **Property 1: Real data**
+  - **Validates: Requirements 1.1, 1.2, 1.3**
+
+- [x] 2. Implement the replay maths
+  - `anchorPoint`, `buildReplay`, `sample` in `src/core/storm.ts`
+  - Use `haversineKm` from `src/core/geo.ts`
+  - _Requirements: 2.1, 2.2, 3.1, 3.3, 3.4_
+- [x] 2.1 Write tests on real data
+  - **Property 2: Direct hit** for 5 storms x 18 places
+  - **Property 3: Smooth motion**
+  - **Property 4: Window order**
+  - **Validates: Requirements 2.4, 3.2, 3.3**
+- [ ] 2.2 Write property tests for interpolation
+  - **Property 5: Interpolation bounds**
+  - **Property 6: Shift invariance**
+  - **Validates: Requirements 3.1**
+
+- [x] 3. Add places and device location
+  - 18 Caribbean places in `src/data/locations.ts`; "Use my location" with permission and a clear fallback message
+  - _Requirements: 2.2_
+- [x] 4. Draw the offline map
+  - `StormMap` with d3-geo, topojson-client and world-atlas 50m; memoised base layer; rotating storm symbol sized by category
+  - _Requirements: 4.1, 4.2, 4.3, 4.4_
+- [x] 5. Build the replay screen
+  - Play, pause, restart, sound toggle, finish; `?replaySeconds`
+  - Packing grid, "due now" card, whispers, share card on the Survived screen
+  - _Requirements: 5.1, 5.2, 5.3, 5.4, 2.3_
+- [x] 6. Lazy-load the map to cut the first-load size
+  - The 50m world data is the largest asset; load it when the replay opens
+  - _Requirements: 4.1_
+- [x] 7. End-to-end verification
+  - Full flow with `?replaySeconds=8`; screenshots at every stage; check the survival and missing-items screens
+  - _Requirements: 5.3, 5.4_
+- [ ] 8. Checkpoint: `make test`, `make e2e`, `make storms` all pass

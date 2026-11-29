@@ -1,0 +1,33 @@
+# Implementation Plan: Offline PWA
+
+- [x] 1. Configure the PWA plugin
+  - `vite-plugin-pwa` with `autoUpdate`, manifest, SVG icon, Workbox globs for js, css, html, svg, json, woff, woff2
+  - Production build reports `precache 31 entries (1494.94 KiB)`
+  - _Requirements: 1.1, 1.3, 2.1, 5.3_
+- [x] 2. Bundle everything locally
+  - Fonts through `@fontsource`, world map through `world-atlas`, storms as JSON, icons through `lucide-react`; no CDN, no tiles
+  - _Requirements: 1.4_
+- [x] 3. Persist the user's state
+  - Provider loads and saves `duppy-storm.v1` inside try/catch; defaults fill missing fields; game `packed` is not saved
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
+- [x] 4. Add print styles
+  - _Requirements: 6.1, 6.2_
+- [ ] 5. Extract storage helpers into `src/core/storage.ts`
+  - Pure `parseState(raw, defaults)` so it can be tested without a DOM
+  - _Requirements: 3.3, 3.4_
+- [ ] 5.1 Write property tests for state loading
+  - **Property 2: Defaults** for any JSON value or garbage string
+  - **Property 3: Storage failure** with a throwing store
+  - **Validates: Requirements 3.3, 3.4**
+- [x] 6. End-to-end offline test
+  - Wait for the service worker, go offline, reload, expect the plan; record every request and fail on a foreign origin
+  - **Property 1: Offline reload**
+  - **Property 4: No third-party requests**
+  - **Validates: Requirements 1.2, 1.4, 4.1**
+- [x] 7. Lazy-load the world map data
+  - Dynamic `import()` when the replay opens; show a loading state; keep the precache complete
+  - _Requirements: 5.1, 5.2_
+- [ ] 8. Real-device check
+  - Install to the home screen on a phone, turn on airplane mode, open, play, view the plan; run Lighthouse
+  - _Requirements: 2.2, 2.3_
+- [ ] 9. Checkpoint: `make build` size within limit and `make e2e` passes

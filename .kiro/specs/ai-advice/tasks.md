@@ -1,0 +1,44 @@
+# Implementation Plan: Optional AI Advice
+
+Status: built and tested without a live key. The app is complete without it. It is off unless the host sets `VITE_ADVICE_ENABLED=true`, so static hosting makes no AI calls.
+
+- [x] 1. Read the provider docs
+  - Read https://dev.meta.ai/docs/quickstart and /docs/protocols/responses: base URL `https://api.meta.ai/v1`, model `muse-spark-1.3`, Responses API, `reasoning.effort` accepted values, `max_output_tokens` includes reasoning
+  - Finding: the docs changed the plan. The earlier assumptions (a Llama model, chat completions, `META_*` variables) were wrong; the real names are `MODEL_API_KEY`, `MODEL_API_BASE_URL`, `MODEL_NAME`
+  - _Requirements: 4.4, 6.1_
+- [x] 2. Write the pure helpers in `src/core/advice.ts`
+  - `validateRequest`, `toAdviceRequest`, `buildPrompt`, `checkOutput`, `extractText`, `cacheKey`, `AdviceCache`, `DailyCap`, `RateLimiter`
+  - Kept in `src/core` (not `api/_lib`) so `tsc -b` type-checks them and the client shares the types
+  - _Requirements: 3.1, 3.2, 3.4, 4.1, 4.2, 4.3, 5.1, 5.2_
+- [x] 2.1 Write property tests for the helpers (`tests/property/advice.property.test.ts`)
+  - **Property 1: No personal data** (prompt built from validated fields only; polluted requests are rejected)
+  - **Property 2: Schema strictness** (any extra key, bad range, bad enum, bad type is rejected)
+  - **Property 4: Output filter** (links, doses, empty, too long, non-strings rejected; clean text accepted)
+  - **Property 5: Idempotent cache** (same key in any property order)
+  - **Property 6: Cap** (never more calls than the daily cap; resets on a new UTC day; rate limiter never allows more than 5 per minute)
+  - **Validates: Requirements 3.1, 3.2, 3.4, 4.1, 4.2, 4.3, 5.2**
+- [x] 3. Write the endpoint `api/advice.ts`
+  - One `fetch` to `{base}/responses`, 10 s timeout, `max_output_tokens: 1500`, `reasoning.effort: low`, `store: false`; never logs body or key
+  - _Requirements: 4.4, 3.3, 6.1_
+- [x] 4. Write the client `src/core/advice-client.ts`
+  - AbortController timeout (12 s); template marker on any failure; skipped when offline
+  - _Requirements: 1.3, 2.1_
+- [x] 4.1 Write the fallback property tests
+  - **Property 3: Fallback totality** with fake fetch for network error, 500, bad JSON, wrong shape, bad text (link), timeout, offline; plus the happy path
+  - **Validates: Requirements 2.1, 2.2**
+- [x] 5. Connect the plan screen
+  - Template shown first; AI text swapped in with the AI label only when it arrives for the same household and language; off unless `VITE_ADVICE_ENABLED=true`
+  - _Requirements: 1.1, 1.2, 1.3_
+- [x] 6. Key isolation checks
+  - `.env.example` has placeholders only; unit tests assert `src/` never mentions the key variable and only `api/advice.ts` reads it
+  - **Property 7: Key isolation**
+  - **Validates: Requirements 6.1, 6.2, 6.3**
+- [ ] 7. Safety review
+  - Run the `safety-reviewer` agent on the system prompt and 3 sample outputs per language (needs a live key for real samples)
+  - _Requirements: 5.3_
+- [ ] 8. Deploy and cap
+  - Set `MODEL_API_KEY`, `AI_DAILY_CAP` and `VITE_ADVICE_ENABLED=true` on the host; check the template fallback once by removing the key; check real output once in each language
+  - Note: the in-memory cap and cache reset when the function instance restarts; documented limit
+  - _Requirements: 4.5_
+- [ ] 9. Checkpoint: all tests pass with and without the key
+  - Without a key: done (61 tests pass). With a key: not yet run.

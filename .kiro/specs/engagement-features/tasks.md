@@ -1,0 +1,27 @@
+# Implementation Plan: Engagement Features
+
+- [x] 1. Readiness score (`readiness` in plan.ts, ring on the Plan screen)
+  - _Requirements: 1.1, 1.2, 1.3_
+- [x] 1.1 Property tests: **Property 1**, **Property 2** · **Validates: Requirements 1.2, 1.3**
+- [x] 2. Family emergency card (4 fields, 200 chars, saved locally, printed)
+  - _Requirements: 2.1, 2.2, 2.3_
+- [x] 2.1 E2E: fill a field, go offline, reload, value restored · **Validates: Requirements 2.2**
+- [x] 3. Dread curve with pack marks on the Survived screen
+  - _Requirements: 3.1, 3.2, 3.3_
+- [x] 3.1 Property tests: **Property 3**, **Property 4**, **Property 5** · **Validates: Requirements 3.3**
+- [x] 4. Heartbeat sound and vibration (never in Calm mode)
+  - _Requirements: 4.1, 4.2, 4.3_
+- [x] 5. Live storm watch (`api/storms.ts` proxy, `storms-live.ts`, Start screen card behind `VITE_LIVE_ENABLED`)
+  - _Requirements: 5.1, 5.2, 5.3, 5.4_
+- [x] 5.1 Property tests: **Property 6**, **Property 7** · **Validates: Requirements 5.2, 5.3**
+- [x] 6. Native share and install button
+  - _Requirements: 6.1, 6.2_
+- [x] 7. Large text, fade-in transitions, confetti on survival, storm cards on the Start screen
+  - _Requirements: 7.1, 7.2, 7.3, 7.4_
+- [x] 7.1 E2E: large text causes no horizontal scroll · **Validates: Requirements 7.1**
+- [x] 8. Accessibility audit with axe-core on every screen, both modes, four languages
+  - **Property 8** · Found and fixed: header contrast under the blackout; horizontal overflow with large text
+- [x] 9. Lazy-load the map without layout shift; preload during the questionnaire
+  - Found by e2e: a lost tap on Play. Fixed by matching placeholder size and removing the exit animation.
+- [ ] 10. Real-device check of vibration, native share and install on Android and iOS
+- [ ] 11. Deploy `api/storms` and set `VITE_LIVE_ENABLED=true`; confirm the "no active storms" message out of season

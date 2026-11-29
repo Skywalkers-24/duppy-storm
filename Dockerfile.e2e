@@ -1,0 +1,8 @@
+# End-to-end tests (Playwright + Chromium) run only in Docker.
+FROM mcr.microsoft.com/playwright:v1.65.1-noble
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN npm run build
+CMD ["npx", "playwright", "test", "--reporter=line"]

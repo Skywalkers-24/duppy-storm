@@ -1,0 +1,27 @@
+# Source folders are bind-mounted; node_modules stays inside the image.
+x-app: &app
+  build: .
+  image: duppy-storm:dev
+  working_dir: /app
+  volumes:
+    - ./src:/app/src
+    - ./public:/app/public
+    - ./tests:/app/tests
+    - ./scripts:/app/scripts
+    - ./index.html:/app/index.html
+    - ./vite.config.ts:/app/vite.config.ts
+
+services:
+  dev:
+    <<: *app
+    ports: ["5173:5173"]
+    command: npm run dev -- --host 0.0.0.0
+  test:
+    <<: *app
+    command: npm test
+  lint:
+    <<: *app
+    command: npm run lint
+  build:
+    <<: *app
+    command: npm run build

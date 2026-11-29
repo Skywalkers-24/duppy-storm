@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "/Applications/Docker.app/Contents/Resources/bin/docker",
+      "args": ["run", "-i", "--rm", "mcp/context7"],
+      "env": { "PATH": "/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin" },
+      "disabled": false,
+      "autoApprove": ["resolve-library-id", "get-library-docs"]
+    },
+    "fetch": {
+      "command": "/Applications/Docker.app/Contents/Resources/bin/docker",
+      "args": ["run", "-i", "--rm", "mcp/fetch"],
+      "env": { "PATH": "/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin" },
+      "disabled": false,
+      "autoApprove": []
+    },
+    "playwright": {
+      "command": "/Applications/Docker.app/Contents/Resources/bin/docker",
+      "args": ["run", "-i", "--rm", "--init", "mcp/playwright"],
+      "env": { "PATH": "/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin" },
+      "disabled": true,
+      "autoApprove": []
+    }
+  }
+}

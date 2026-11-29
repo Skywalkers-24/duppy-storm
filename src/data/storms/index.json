@@ -1,0 +1,37 @@
+[
+ {
+  "id": "al092004",
+  "name": "Ivan",
+  "year": 2004,
+  "peakKt": 145,
+  "points": 94
+ },
+ {
+  "id": "al112017",
+  "name": "Irma",
+  "year": 2017,
+  "peakKt": 155,
+  "points": 66
+ },
+ {
+  "id": "al152017",
+  "name": "Maria",
+  "year": 2017,
+  "peakKt": 150,
+  "points": 68
+ },
+ {
+  "id": "al052019",
+  "name": "Dorian",
+  "year": 2019,
+  "peakKt": 160,
+  "points": 70
+ },
+ {
+  "id": "al022024",
+  "name": "Beryl",
+  "year": 2024,
+  "peakKt": 145,
+  "points": 57
+ }
+]
