@@ -1,43 +1,64 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
-// Desktop browser, not the phone profile used elsewhere.
-test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 })
+/** The page itself never scrolls on desktop: long panels scroll inside themselves. */
+async function fitsWindow(page: Page, label: string) {
+  const d = await page.evaluate(() => ({
+    v: document.documentElement.scrollHeight - window.innerHeight,
+    h: document.documentElement.scrollWidth - window.innerWidth,
+  }))
+  expect(d.v, `${label}: no vertical page scroll`).toBeLessThanOrEqual(1)
+  expect(d.h, `${label}: no horizontal page scroll`).toBeLessThanOrEqual(1)
+}
 
-const shot = (name: string) => `e2e-artifacts/desktop-${name}.png`
+for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
+  test.describe(`desktop ${vp.width}x${vp.height}`, () => {
+    test.use({ viewport: vp, isMobile: false, hasTouch: false, deviceScaleFactor: 1 })
+    const shot = (name: string) => `e2e-artifacts/desktop-${vp.width}-${name}.png`
 
-test('desktop layout uses the width on every screen', async ({ page }) => {
-  await page.goto('/?replaySeconds=8')
-  await page.waitForTimeout(800)
-  const formBox = await page.locator('.start > .card.stack').boundingBox()
-  const heroBox = await page.locator('.start > .hero').boundingBox()
-  expect(formBox!.x, 'choices sit to the right of the story').toBeGreaterThan(heroBox!.x + heroBox!.width - 1)
-  await page.screenshot({ path: shot('1-start') })
+    test('every screen fits the window and uses the width', async ({ page }) => {
+      await page.goto('/?replaySeconds=8')
+      await page.waitForTimeout(800)
+      await fitsWindow(page, 'start')
+      const begin = await page.getByRole('button', { name: 'Begin' }).boundingBox()
+      expect(begin!.y + begin!.height, 'Begin is on screen').toBeLessThanOrEqual(vp.height)
+      const form = await page.locator('.start > .card.stack').boundingBox()
+      expect(form!.x + form!.width, 'content reaches the right side').toBeGreaterThan(vp.width * 0.85)
+      await page.screenshot({ path: shot('1-start') })
 
-  await page.getByRole('button', { name: 'Begin' }).click()
-  for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Next' }).click()
-  await page.getByRole('button', { name: 'Make my plan' }).click()
-  await expect(page.locator('svg.map')).toBeVisible()
-  const map = await page.locator('svg.map').boundingBox()
-  const pack = await page.locator('.replay > .card').boundingBox()
-  expect(map!.width, 'map is large').toBeGreaterThan(600)
-  expect(pack!.x, 'packing sits beside the map').toBeGreaterThan(map!.x + map!.width - 1)
-  expect(pack!.y, 'packing is visible without scrolling').toBeLessThan(900)
-  await page.getByRole('button', { name: 'Play' }).click()
-  await page.getByRole('button', { name: /Drinking water/ }).click()
-  await expect(page.locator('.dread-stage')).toHaveText('Terror', { timeout: 20_000 })
-  await page.screenshot({ path: shot('2-replay-terror') })
+      await page.getByRole('button', { name: 'Begin' }).click()
+      await fitsWindow(page, 'questions')
+      for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Next' }).click()
+      await page.getByRole('button', { name: 'Make my plan' }).click()
+      await expect(page.locator('svg.map')).toBeVisible()
+      await page.waitForTimeout(400)
+      await fitsWindow(page, 'replay')
+      const map = await page.locator('svg.map').boundingBox()
+      const pack = await page.locator('.replay > .card').boundingBox()
+      expect(map!.width, 'map is large').toBeGreaterThan(vp.width * 0.5)
+      expect(pack!.x, 'packing sits beside the map').toBeGreaterThan(map!.x + map!.width - 1)
+      const lastItem = await page.locator('.pack').last().boundingBox()
+      expect(lastItem!.y + lastItem!.height, 'every pack item is on screen').toBeLessThanOrEqual(vp.height)
+      await page.getByRole('button', { name: 'Play' }).click()
+      await page.getByRole('button', { name: /Drinking water/ }).click()
+      await expect(page.locator('.dread-stage')).toHaveText('Terror', { timeout: 20_000 })
+      await page.screenshot({ path: shot('2-replay-terror') })
 
-  await page.getByRole('button', { name: 'See what happens' }).click()
-  await page.waitForTimeout(1600)
-  await page.screenshot({ path: shot('3-survived') })
-  await page.getByRole('button', { name: 'See my full plan' }).click()
-  await page.waitForTimeout(800)
-  const groups = page.locator('.plan .group')
-  const first = await groups.nth(0).boundingBox()
-  const second = await groups.nth(1).boundingBox()
-  expect(second!.y, 'kit groups share a row').toBeLessThan(first!.y + 5)
-  await page.screenshot({ path: shot('4-plan'), fullPage: true })
+      await page.getByRole('button', { name: 'See what happens' }).click()
+      await page.waitForTimeout(1600)
+      await fitsWindow(page, 'survived')
+      await page.screenshot({ path: shot('3-survived') })
 
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-  expect(overflow).toBeLessThanOrEqual(1)
-})
+      await page.getByRole('button', { name: 'See my full plan' }).click()
+      await page.waitForTimeout(800)
+      await fitsWindow(page, 'plan')
+      const cols = await Promise.all([1, 2, 3].map((n) => page.locator(`.plan-col-${n}`).boundingBox()))
+      expect(cols[1]!.x, 'three columns side by side').toBeGreaterThan(cols[0]!.x + cols[0]!.width - 1)
+      expect(cols[2]!.x).toBeGreaterThan(cols[1]!.x + cols[1]!.width - 1)
+      await page.screenshot({ path: shot('4-plan') })
+
+      // The brand in the header always leads home.
+      await page.locator('.brand').click()
+      await expect(page.getByRole('button', { name: 'Begin' })).toBeVisible()
+    })
+  })
+}

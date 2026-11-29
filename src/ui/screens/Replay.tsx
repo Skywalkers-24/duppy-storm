@@ -7,7 +7,8 @@ import type { Key } from '../../i18n'
 import { Synth } from '../audio/synth'
 import { loadStormMap } from '../components/load-map'
 import { useApp } from '../ctx'
-import { kitIcon, mascotFor, scene } from "../assets"
+import { mascotFor, scene } from "../assets"
+import { KitIcon } from "../components/KitIcon"
 import { Cracks, Flashlight, Lightning, RainCanvas } from '../effects/Effects'
 
 // The map brings the 50m world data (the biggest asset), so it loads only when the replay opens.
@@ -210,7 +211,7 @@ export function Replay() {
               className={`pack${packed.includes(k.id) ? ' on' : ''}${k.priority === 'critical' && !packed.includes(k.id) && (stage === 'terror' || stage === 'landfall') ? ' haunt' : ''}`}
               onClick={() => pack(k.id)}
             >
-              <img className="pack-icon" src={kitIcon(k.id)} alt="" width={40} height={40} loading="lazy" />
+              <KitIcon className="pack-icon" id={k.id} size={40} />
               <span className="pack-text">
                 <span>{t(`kit.${k.id}` as Key)}</span>
                 <small>

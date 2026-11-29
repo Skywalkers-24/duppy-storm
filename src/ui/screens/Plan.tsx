@@ -6,7 +6,8 @@ import { readiness } from '../../core/plan'
 import type { EmergencyCard, KitCategory } from '../../core/types'
 import type { Key } from '../../i18n'
 import { useApp } from '../ctx'
-import { img, kitIcon } from '../assets'
+import { img } from "../assets"
+import { KitIcon } from "../components/KitIcon"
 
 const ORDER: KitCategory[] = ['water', 'food', 'health', 'light', 'tools', 'baby', 'pets', 'comfort']
 
@@ -33,6 +34,7 @@ export function Plan() {
 
   return (
     <main className="screen plan" id="main">
+      <div className="plan-col plan-col-1">
       <h1 className="title">{t('plan.title')}</h1>
       <p className="tagline">{t('plan.summary', { days: plan.horizonDays, people: plan.people })}</p>
       <section className="card ring-card" aria-labelledby="ring-h">
@@ -55,6 +57,18 @@ export function Plan() {
         <p>{ai ?? t('advice.template')}</p>
         {ai && <p className="muted">{t('plan.adviceAi')}</p>}
       </section>
+      <section className="card emergency" aria-labelledby="ec-h">
+        <h2 id="ec-h" className="h2">{t("card.title")}</h2>
+        <p className="muted">{t("card.hint")}</p>
+        {(['meeting', 'contact', 'shelter', 'medical'] as const).map((f) => (
+          <label key={f} className="field">
+            <span>{t(`card.${f}` as Key)}</span>
+            <input type="text" value={card[f]} maxLength={200} autoComplete="off" onChange={(e) => setCard(f, e.target.value)} />
+          </label>
+        ))}
+      </section>
+      </div>
+      <div className="plan-col plan-col-2">
 
       <section aria-labelledby="kit-h">
         <h2 id="kit-h" className="h2">
@@ -69,7 +83,7 @@ export function Plan() {
               {items.map((k) => (
                 <label key={k.id} className={`check p-${k.priority}`}>
                   <input type="checkbox" checked={ticked.includes(k.id)} onChange={() => toggleTick(k.id)} />
-                  <img className="check-icon" src={kitIcon(k.id)} alt="" width={32} height={32} loading="lazy" />
+                  <KitIcon className="check-icon" id={k.id} size={32} />
                   <span>
                     {t(`kit.${k.id}` as Key)}
                     <small>
@@ -83,6 +97,8 @@ export function Plan() {
           )
         })}
       </section>
+      </div>
+      <div className="plan-col plan-col-3">
 
       <section className="card" aria-labelledby="tl-h">
         <h2 id="tl-h" className="h2">
@@ -120,16 +136,6 @@ export function Plan() {
         </ul>
       </section>
 
-      <section className="card emergency" aria-labelledby="ec-h">
-        <h2 id="ec-h" className="h2">{t("card.title")}</h2>
-        <p className="muted">{t("card.hint")}</p>
-        {(['meeting', 'contact', 'shelter', 'medical'] as const).map((f) => (
-          <label key={f} className="field">
-            <span>{t(`card.${f}` as Key)}</span>
-            <input type="text" value={card[f]} maxLength={200} autoComplete="off" onChange={(e) => setCard(f, e.target.value)} />
-          </label>
-        ))}
-      </section>
       <section className="card notes" aria-labelledby="nt-h">
         <h2 id="nt-h" className="h2">
           {t('plan.notes')}
@@ -151,6 +157,7 @@ export function Plan() {
         <button type="button" className="btn ghost" onClick={() => go('questions')}>
           {t('plan.edit')}
         </button>
+      </div>
       </div>
     </main>
   )

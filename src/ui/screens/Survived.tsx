@@ -114,6 +114,7 @@ export function Survived() {
   return (
     <main className={`screen survived ${ok ? 'ok' : 'bad'}`} id="main">
       <img className="result-art" src={img(ok ? "survived.webp" : "found-the-gaps.webp")} alt="" width={960} height={640} />
+      <div className="side">
       <h1 className="title">{title}</h1>
       <p className="tagline">{score}</p>
 
@@ -171,6 +172,7 @@ export function Survived() {
         >
           {t('survived.again')}
         </button>
+      </div>
       </div>
     </main>
   )

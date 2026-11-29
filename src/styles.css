@@ -195,44 +195,85 @@ img { max-width: 100%; }
 html[data-calm='true'] .banner-duppy, html[data-calm='true'] .q-duppy, html[data-calm='true'] .hud-duppy, html[data-calm='true'] .hero-logo { animation: none; }
 @media print { .banner, .q-duppy, .scene, .result-art, .check-icon { display: none; } }
 
-/* ---------- Desktop layout (1024 px and wider) ---------- */
-/* Header and footer bands span the window; their content lines up with a 1200 px column. */
-.topbar, .disclaimer { max-width: none; padding-left: max(16px, calc((100% - 1200px) / 2)); padding-right: max(16px, calc((100% - 1200px) / 2)); }
+
+/* ---------- Header brand (home button) ---------- */
+.brand { display: inline-flex; align-items: center; gap: 8px; font: 1.1rem var(--font-spooky); color: var(--fg); background: none; border: 0; padding: 4px 6px; border-radius: 10px; cursor: pointer; min-height: 44px; }
+.brand img { width: 28px; height: 28px; }
+.brand:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* ---------- Plan columns: on phones they disappear and the cards flow in a sensible order ---------- */
+.plan-col { display: contents; }
+.plan-col-2 > * { order: 1; }
+.plan-col-3 > * { order: 2; }
+.plan .emergency { order: 3; }
+.plan .notes { order: 4; }
+.plan .row { order: 5; }
+
+/* ---------- Desktop: full width, and every screen fits the window (no page scroll) ---------- */
+.topbar, .disclaimer { max-width: none; padding-left: max(16px, calc((100% - 1600px) / 2 + 32px)); padding-right: max(16px, calc((100% - 1600px) / 2 + 32px)); }
 @media (min-width: 1024px) {
-  .screen { max-width: 1200px; padding-left: 24px; padding-right: 24px; }
-  .screen.questions-screen { max-width: 760px; }
-
-  /* Start: banner on top, story on the left, choices on the right. */
-  /* The last left row takes the spare height, so the left cards stay together under the title. */
-  .start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; column-gap: 32px; row-gap: 20px; align-items: start; }
-  .start > .banner { grid-column: 1 / -1; grid-row: 1; aspect-ratio: 16 / 5; }
-  .start > .hero { grid-column: 1; grid-row: 2; }
-  .start > .live { grid-column: 1; grid-row: 3; }
-  .start > .how { grid-column: 1; grid-row: 4; }
-  .start > .card.stack { grid-column: 2; grid-row: 2 / span 3; }
-  .start > .row { grid-column: 2; grid-row: 5; }
-  .start .storm-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-
-  /* Replay: big map on the left, packing on the right, so the game and the storm are both on screen. */
-  .replay { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: 'hud hud' 'map pack' 'controls pack' 'whisper pack' 'due pack'; column-gap: 24px; row-gap: 12px; align-items: start; }
-  .replay > .hud { grid-area: hud; }
-  .replay > .map { grid-area: map; max-height: none; }
-  .replay > .controls { grid-area: controls; }
-  .replay > .whisper-row { grid-area: whisper; }
-  .replay > .due { grid-area: due; }
-  .replay > .card { grid-area: pack; align-self: stretch; }
-  .replay .pack-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-  /* Plan: two columns of cards, kit groups in a grid. */
-  .plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 16px; align-items: start; }
-  .plan > .title, .plan > .tagline, .plan > section[aria-labelledby='kit-h'], .plan > .notes, .plan > .row { grid-column: 1 / -1; }
-  .plan > section[aria-labelledby='kit-h'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: start; }
-  .plan > section[aria-labelledby='kit-h'] > .h2 { grid-column: 1 / -1; }
-  .plan .group { margin: 0; }
-
-  /* Results: picture on the left, outcome on the right. */
-  .survived { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; row-gap: 16px; align-items: start; }
-  .survived > .result-art { grid-column: 1; grid-row: 1 / span 4; position: sticky; top: 16px; }
-  .survived > * { grid-column: 2; }
+  .screen { max-width: 1600px; padding: 12px 32px 16px; }
 }
-@media print { .plan, .start, .replay, .survived { display: block; } }
+@media (min-width: 1024px) and (min-height: 600px) {
+  #root { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { flex: none; padding-top: 6px; padding-bottom: 6px; }
+  .disclaimer { flex: none; padding-top: 6px; padding-bottom: 8px; font-size: .78rem; }
+  .screen-wrap { flex: 1; min-height: 0; }
+  .screen { height: 100%; overflow: hidden; }
+  /* Long panels scroll inside themselves, never the page. */
+  .scroll-y, .start > .card.stack, .replay > .card, .plan-col, .survived > .side { overflow-y: auto; overscroll-behavior: contain; min-height: 0; scrollbar-width: thin; }
+
+  /* Start: tall painted scene on the left with the title over it; choices on the right. */
+  .start { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: 'banner form' 'banner form' 'how begin'; gap: 16px 28px; }
+  .start > .banner { grid-area: banner; aspect-ratio: auto; height: 100%; min-height: 0; }
+  .start > .banner .banner-scene { object-position: 40% 55%; }
+  .start > .banner .banner-duppy { width: 22%; right: 3%; bottom: 3%; }
+
+  .start > .hero { grid-area: banner; position: relative; align-self: end; margin: 0 16px 16px; padding: 14px 18px; border-radius: 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(4px); max-width: 70%; z-index: 1; }
+  .start > .live { grid-area: how; align-self: start; }
+  .start > .how { grid-area: how; padding: 12px 16px; }
+  .start > .how .steps { flex-direction: row; gap: 18px; padding-left: 1.1rem; }
+  .start > .how .steps li { flex: 1; }
+  .start > .card.stack { grid-area: form; }
+  .start > .row { grid-area: begin; align-self: center; }
+  .start > .row .btn.big { flex: 1; }
+  .start .storm-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .start .storm-card { min-height: 0; padding: 8px 10px; }
+
+  /* Questions: centred card in the middle of the screen. */
+  .questions-screen { max-width: 760px; justify-content: center; }
+
+  /* Replay: the map fills the left side; the packing grid fills the right side. */
+  .replay { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto; grid-template-areas: 'hud hud' 'map pack' 'controls pack' 'whisper pack' 'due pack'; gap: 10px 24px; align-items: stretch; }
+  .replay > .hud { grid-area: hud; }
+  .replay > .hud .muted { display: inline; }
+  .replay > .map { grid-area: map; width: 100%; height: 100%; min-height: 0; max-height: none; aspect-ratio: auto; }
+  .replay > .controls { grid-area: controls; flex-wrap: nowrap; }
+  .replay > .whisper-row { grid-area: whisper; min-height: 1.6em; }
+  .replay > .due { grid-area: due; }
+  .replay > .card { grid-area: pack; }
+  .replay .pack-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+  .replay .pack { min-height: 52px; padding: 6px 10px; }
+  .replay .pack-icon { width: 34px; height: 34px; }
+
+  /* Plan: three scrolling columns. */
+  .plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; }
+  .plan-col { display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
+  .plan-col > * { order: 0; flex: none; }
+  .plan .title { font-size: 2.2rem; }
+  .plan .group { margin: 0 0 12px; }
+
+  /* Results: picture fills the left; outcome on the right. */
+  .survived { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+  .survived > .result-art { height: 100%; aspect-ratio: auto; min-height: 0; position: static; }
+  .survived > .side { display: flex; flex-direction: column; gap: 14px; }
+  .survived .title { font-size: 2.4rem; }
+}
+@media print {
+  #root { height: auto; overflow: visible; display: block; }
+  .screen { height: auto; overflow: visible; }
+  .plan, .start, .replay, .survived { display: block; }
+  .plan-col { display: block; overflow: visible; }
+}
+.survived > .side { display: flex; flex-direction: column; gap: 16px; }
+.lucide-kit { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 10px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--fg); }

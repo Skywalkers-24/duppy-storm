@@ -9,7 +9,7 @@ interface InstallEvent extends Event {
 }
 
 export function Header() {
-  const { t, lang, calm, largeText, set } = useApp()
+  const { t, lang, calm, largeText, set, screen, go } = useApp()
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null)
 
   useEffect(() => {
@@ -23,9 +23,12 @@ export function Header() {
 
   return (
     <header className="topbar">
-      <span className="brand" aria-hidden="true">
-        ⛈ {t('app.title')}
-      </span>
+      {/* The brand is the way home from any screen. */}
+      <button type="button" className="brand" onClick={() => go("start")} aria-current={screen === "start" ? "page" : undefined}>
+        <img src={`${import.meta.env.BASE_URL}img/logo-mark.webp`} alt="" width={28} height={28} />
+        <span>{t("app.title")}</span>
+        <span className="sr-only"> · {t("nav.home")}</span>
+      </button>
       <div className="topbar-controls">
         <label className="field-inline">
           <span className="sr-only">{t('lang.label')}</span>

@@ -67,6 +67,12 @@ export function generatePlan(input: HouseholdProfile, horizonDays: number = g('h
   add('maps', 'tools', 'normal', 1)
   add('blankets', 'comfort', 'normal', people)
   add('clothes', 'comfort', 'normal', people)
+  // More items from the Ready.gov basic and additional supplies lists (https://www.ready.gov/kit).
+  add('hygiene', 'health', 'high', 1)
+  add('spare_glasses', 'health', 'normal', 1)
+  add('mess_kit', 'food', 'normal', people)
+  add('fire_extinguisher', 'tools', 'normal', 1)
+  add('paper_pencil', 'tools', 'normal', 1)
 
   if (p.medicalNeeds || p.olderAdults > 0) add('medicine', 'health', 'critical', g('medicationDays'), 'days')
   if (p.medicalNeeds) add('cold_chain', 'health', 'high', 1)

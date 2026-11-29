@@ -36,6 +36,7 @@ function Screens() {
       <Header />
 
         <motion.div
+          className="screen-wrap"
           key={screen}
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}

@@ -1,14 +1,15 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { generatePlan, DEFAULT_PROFILE } from '../../src/core/plan'
-
-// Mirrors src/ui/assets.ts (that file uses import.meta.env, so the mapping is checked against the files on disk here).
-const file = (id: string) => `public/img/kit-${(id === 'mobility_backup' ? 'mobility' : id).replace(/_/g, '-')}.webp`
+import { LUCIDE_KIT, kitFileName } from '../../src/ui/kit-icons'
 
 describe('art assets', () => {
-  it('has an icon for every kit item any household can get', () => {
+  it('has a painted icon or a Lucide fallback for every kit item any household can get', () => {
     const everything = generatePlan({ ...DEFAULT_PROFILE, babies: 1, pets: 1, olderAdults: 1, medicalNeeds: true, mobilityNeeds: true })
-    for (const k of everything.kit) expect(existsSync(file(k.id)), k.id).toBe(true)
+    for (const k of everything.kit) {
+      const ok = LUCIDE_KIT.has(k.id) || existsSync(`public/img/${kitFileName(k.id)}`)
+      expect(ok, k.id).toBe(true)
+    }
   })
   it('has every scene, mascot, icon and social image', () => {
     const files = [
