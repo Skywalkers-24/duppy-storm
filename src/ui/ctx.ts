@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { EmergencyCard, HouseholdProfile, LatLon, Lang, Plan, Stage } from '../core/types'
 import type { Key } from '../i18n'
+import type { Badge, Difficulty, RunRecord } from '../core/game'
 
 export type Screen = 'start' | 'questions' | 'replay' | 'plan' | 'survived'
 
@@ -15,6 +16,11 @@ export interface Persisted {
   hasPlan: boolean
   largeText: boolean
   card: EmergencyCard
+  difficulty: Difficulty
+  /** Best storm score per 'stormId:difficulty'. */
+  best: Record<string, number>
+  badges: Badge[]
+  stormsDone: string[]
 }
 
 export interface AppCtx extends Persisted {
@@ -38,6 +44,9 @@ export interface AppCtx extends Persisted {
   /** Replay progress (0..1) at which the player packed an item. */
   packMarks: number[]
   addPackMark: (p: number) => void
+  /** The last finished (or abandoned) run, for the results screen. */
+  run: RunRecord | null
+  setRun: (r: RunRecord | null) => void
 }
 
 export const Ctx = createContext<AppCtx | null>(null)

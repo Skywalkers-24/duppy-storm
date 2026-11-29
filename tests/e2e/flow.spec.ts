@@ -11,10 +11,11 @@ test('full flow: start, questions, haunted replay, survived, plan, offline', asy
 
   await page.getByRole("radio", { name: /Irma/ }).check({ force: true })
   await page.getByRole('button', { name: 'Begin' }).click()
-  for (let i = 0; i < 8; i++) {
-    if (i === 0) await page.screenshot({ path: shot('2-questions') })
-    await page.getByRole('button', { name: 'Next' }).click()
-  }
+  // One screen: add a child, tick "has a vehicle" off and on, then start.
+  await expect(page.getByRole('heading', { name: 'Your household' })).toBeVisible()
+  await page.getByRole('button', { name: 'Children +' }).click()
+  await page.getByRole('button', { name: 'Children −' }).click()
+  await page.screenshot({ path: shot('2-questions') })
   await page.getByRole('button', { name: 'Make my plan' }).click()
 
   await expect(page.getByRole('heading', { name: /The storm approaches/ })).toBeVisible()
@@ -69,7 +70,6 @@ test('calm mode removes flashes and the blackout', async ({ page }) => {
   await page.goto('/?replaySeconds=5')
   await page.getByRole('checkbox', { name: /Calm mode/ }).check()
   await page.getByRole('button', { name: 'Begin' }).click()
-  for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('button', { name: 'Make my plan' }).click()
   await page.getByRole('button', { name: 'Play' }).click()
   await expect(page.locator('.dread-stage')).toHaveText('Landfall', { timeout: 30_000 })

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { DEFAULT_PROFILE, generatePlan } from '../core/plan'
 import { EMPTY_CARD, type Stage } from '../core/types'
+import type { RunRecord } from '../core/game'
 import { PLACES } from '../data/locations'
 import { STORMS } from '../data/storms'
 import { detectLang, translate } from '../i18n'
@@ -25,6 +26,10 @@ function load(): Persisted {
     hasPlan: false,
     largeText: false,
     card: EMPTY_CARD,
+    difficulty: 'normal',
+    best: {},
+    badges: [],
+    stormsDone: [],
   }
   try {
     const raw = localStorage.getItem(KEY)
@@ -46,6 +51,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [packed, setPacked] = useState<string[]>([])
   const [history, setHistory] = useState<number[]>([])
   const [packMarks, setPackMarks] = useState<number[]>([])
+  const [run, setRun] = useState<RunRecord | null>(null)
 
   useEffect(() => {
     try {
@@ -104,6 +110,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setHistory,
     packMarks,
     addPackMark,
+    run,
+    setRun,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

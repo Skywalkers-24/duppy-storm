@@ -27,7 +27,6 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
 
       await page.getByRole('button', { name: 'Begin' }).click()
       await fitsWindow(page, 'questions')
-      for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Next' }).click()
       await page.getByRole('button', { name: 'Make my plan' }).click()
       await expect(page.locator('svg.map')).toBeVisible()
       await page.waitForTimeout(400)

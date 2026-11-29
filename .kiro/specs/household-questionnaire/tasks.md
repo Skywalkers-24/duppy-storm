@@ -1,6 +1,6 @@
 # Implementation Plan: Household Questionnaire
 
-- [x] 1. Define the nine steps as a typed list
+- [x] 1. Define the household inputs as typed lists (replaced the 9-step wizard with one screen after user feedback)
   - _Requirements: 1.1_
 - [x] 2. Build counters, choices and the progress display
   - Counters 0..20; choices as radio inputs; step counter as `output`

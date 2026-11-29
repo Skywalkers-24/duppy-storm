@@ -11,7 +11,6 @@ async function audit(page: Page, label: string) {
 
 async function fillQuestions(page: Page) {
   await page.getByRole('button', { name: 'Begin' }).click()
-  for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('button', { name: 'Make my plan' }).click()
 }
 
@@ -24,10 +23,9 @@ for (const calm of [false, true]) {
     await audit(page, 'start')
 
     await page.getByRole('button', { name: 'Begin' }).click()
-    await expect(page.getByText('Question 1 of 9')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Your household' })).toBeVisible()
     await page.waitForTimeout(500)
     await audit(page, 'questions')
-    for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('button', { name: 'Make my plan' }).click()
 
     await expect(page.getByRole('heading', { name: /The storm approaches/ })).toBeVisible()

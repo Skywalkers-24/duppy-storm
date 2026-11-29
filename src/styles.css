@@ -277,3 +277,35 @@ html[data-calm='true'] .banner-duppy, html[data-calm='true'] .q-duppy, html[data
 }
 .survived > .side { display: flex; flex-direction: column; gap: 16px; }
 .lucide-kit { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 10px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--fg); }
+
+/* ---------- One-screen household form ---------- */
+.questions-screen { gap: 14px; }
+.q-head { display: flex; gap: 14px; align-items: center; }
+.q-head .q-duppy { width: 72px; height: 72px; flex: none; }
+.q-block { border: 0; margin: 0; padding: 0; min-width: 0; }
+.counters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.counter { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border-radius: 14px; background: var(--card); border: 2px solid color-mix(in srgb, var(--fg) 14%, transparent); text-align: center; }
+.counter-label { font-weight: 700; font-size: .9rem; min-height: 2.4em; display: flex; align-items: center; }
+.counter-ctrl { display: flex; align-items: center; gap: 10px; }
+.counter .count { font-size: 1.6rem; min-width: 2ch; }
+.btn.round.sm { width: 44px; height: 44px; min-width: 44px; padding: 0; font-size: 1rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 2px solid color-mix(in srgb, var(--fg) 22%, transparent); background: var(--card); cursor: pointer; font-weight: 700; font-size: .95rem; }
+.chip.selected { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.chip:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.q-actions .btn.primary { margin-left: auto; }
+@media (min-width: 1024px) {
+  .questions-screen { max-width: 980px; justify-content: center; }
+  .counters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+/* Phones: each counter is one compact row (icon, label, minus, number, plus). */
+@media (max-width: 1023px) {
+  .counters { grid-template-columns: 1fr; gap: 6px; }
+  .counter { flex-direction: row; justify-content: space-between; padding: 4px 10px; gap: 10px; }
+  .counter-label { min-height: 0; flex: 1; text-align: left; }
+  .counter .count { font-size: 1.3rem; }
+  .q-head .q-duppy { width: 56px; height: 56px; }
+  .q-actions { flex-wrap: wrap; }
+  .q-actions .btn.primary { flex: 1 1 100%; margin-left: 0; order: -1; }
+  .chip { padding: 6px 12px; font-size: .9rem; }
+}
