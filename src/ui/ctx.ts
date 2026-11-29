@@ -3,7 +3,7 @@ import type { EmergencyCard, HouseholdProfile, LatLon, Lang, Plan, Stage } from 
 import type { Key } from '../i18n'
 import type { Badge, Difficulty, RunRecord } from '../core/game'
 
-export type Screen = 'start' | 'questions' | 'replay' | 'plan' | 'survived'
+export type Screen = 'intro' | 'start' | 'questions' | 'replay' | 'plan' | 'survived'
 
 export interface Persisted {
   lang: Lang

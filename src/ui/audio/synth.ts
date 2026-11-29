@@ -77,6 +77,36 @@ export class Synth {
     }
   }
 
+  /** Three knocks on a wooden door: low-passed noise bursts with a short thud. */
+  knock(times = 3): void {
+    if (!this.ctx || !this.noise || !this.master) return
+    const ctx = this.ctx
+    for (let i = 0; i < times; i++) {
+      const t = ctx.currentTime + 0.15 + i * 0.32
+      const src = ctx.createBufferSource()
+      src.buffer = this.noise
+      const lp = ctx.createBiquadFilter()
+      lp.type = "lowpass"
+      lp.frequency.value = 420
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(0, t)
+      g.gain.linearRampToValueAtTime(1, t + 0.005)
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16)
+      src.connect(lp).connect(g).connect(this.master)
+      src.start(t)
+      src.stop(t + 0.2)
+      const osc = ctx.createOscillator()
+      const og = ctx.createGain()
+      osc.frequency.setValueAtTime(110, t)
+      osc.frequency.exponentialRampToValueAtTime(55, t + 0.12)
+      og.gain.setValueAtTime(0.6, t)
+      og.gain.exponentialRampToValueAtTime(0.001, t + 0.14)
+      osc.connect(og).connect(this.master)
+      osc.start(t)
+      osc.stop(t + 0.15)
+    }
+  }
+
   thunder(): void {
     if (!this.ctx || !this.noise || !this.master) return
     const src = this.ctx.createBufferSource()

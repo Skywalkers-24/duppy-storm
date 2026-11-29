@@ -16,7 +16,7 @@ async function fillQuestions(page: Page) {
 
 for (const calm of [false, true]) {
   test(`axe: every screen has no serious violations (calm=${calm})`, async ({ page }) => {
-    await page.goto('/?replaySeconds=6')
+    await page.goto('/?replaySeconds=6&intro=0')
     if (calm) await page.getByRole('checkbox', { name: /Calm mode/ }).check()
     await expect(page.getByRole('heading', { name: 'Duppy Storm' })).toBeVisible()
     await page.waitForTimeout(1500)
@@ -52,7 +52,7 @@ for (const calm of [false, true]) {
 
 test('axe: Spanish, French and Dutch screens pass too', async ({ page }) => {
   for (const [code, begin] of [['es', 'Empezar'], ['fr', 'Commencer'], ['nl', 'Beginnen']] as const) {
-    await page.goto('/')
+    await page.goto('/?intro=0')
     await page.getByRole('combobox', { name: /./ }).first().selectOption(code)
     await page.waitForTimeout(1500)
     await audit(page, `start (${code})`)
@@ -63,7 +63,7 @@ test('axe: Spanish, French and Dutch screens pass too', async ({ page }) => {
 })
 
 test('large text keeps the layout usable', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?intro=0')
   await page.getByRole('checkbox', { name: 'Large text' }).check()
   await expect(page.locator('html')).toHaveAttribute('data-large', 'true')
   await fillQuestions(page)

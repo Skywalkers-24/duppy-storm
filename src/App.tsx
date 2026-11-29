@@ -2,6 +2,7 @@ import { MotionConfig, motion } from 'motion/react'
 import { AppProvider } from './ui/app-context'
 import { useApp } from './ui/ctx'
 import { Footer, Header } from './ui/components/Header'
+import { Intro } from './ui/screens/Intro'
 import { Plan } from './ui/screens/Plan'
 import { Questionnaire } from './ui/screens/Questionnaire'
 import { Replay } from './ui/screens/Replay'
@@ -11,6 +12,8 @@ import { Survived } from './ui/screens/Survived'
 function Current() {
   const { screen } = useApp()
   switch (screen) {
+    case 'intro':
+      return <Intro />
     case 'start':
       return <Start />
     case 'questions':

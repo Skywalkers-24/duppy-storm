@@ -309,3 +309,43 @@ html[data-calm='true'] .banner-duppy, html[data-calm='true'] .q-duppy, html[data
   .q-actions .btn.primary { flex: 1 1 100%; margin-left: 0; order: -1; }
   .chip { padding: 6px 12px; font-size: .9rem; }
 }
+
+/* ---------- Intro: the haunted opening scene ---------- */
+.intro { position: relative; min-height: calc(100dvh - 110px); overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.intro-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.intro-scene img { width: 100%; height: 100%; object-fit: cover; transform-origin: 60% 30%; animation: kenburns 32s ease-in-out infinite alternate; transition: transform 2s ease-in, filter 2s ease-in; }
+.intro::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(4,6,7,.25) 0%, rgba(4,6,7,.7) 60%, rgba(4,6,7,.92) 100%); }
+.intro-fog { position: absolute; inset: -30%; z-index: 2; pointer-events: none; opacity: .5; background: radial-gradient(ellipse 30% 12% at 30% 70%, rgba(200,225,225,.22), transparent 70%), radial-gradient(ellipse 25% 10% at 70% 80%, rgba(200,225,225,.18), transparent 70%), radial-gradient(ellipse 35% 14% at 50% 60%, rgba(184,242,162,.10), transparent 70%); animation: fog 38s linear infinite; }
+.intro-fog-2 { animation-duration: 55s; animation-direction: reverse; opacity: .35; }
+.intro-duppy { position: absolute; z-index: 3; right: 5%; top: 8%; width: clamp(110px, 20vw, 300px); height: auto; opacity: .85; filter: drop-shadow(0 0 24px rgba(184,242,162,.55)); animation: float 5s ease-in-out infinite, haunt 9s ease-in-out infinite; pointer-events: none; }
+.intro-content { position: relative; z-index: 21; width: min(820px, 100%); text-align: center; padding: 24px 28px; border-radius: 24px; background: rgba(4,6,7,.62); backdrop-filter: blur(4px); box-shadow: 0 0 60px rgba(0,0,0,.6); transition: opacity 1.4s ease, transform 1.4s ease; }
+.intro-title { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 10px; font: clamp(2.2rem, 6vw, 4.2rem)/1.05 var(--font-spooky); color: #f0f4f3; text-shadow: 0 0 18px rgba(184,242,162,.55), 0 0 2px #000; animation: flicker 6s infinite; }
+.intro-title img { width: clamp(48px, 7vw, 72px); height: auto; }
+.intro-story { min-height: 8.6em; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.intro-story p { margin: 0; font-size: clamp(1rem, 2.2vw, 1.3rem); color: #e8eeed; opacity: .78; }
+.intro-story p.current { opacity: 1; color: #b8f2a2; text-shadow: 0 0 12px rgba(184,242,162,.4); }
+.intro-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 16px; }
+.intro-enter { min-width: 240px; font-size: 1.2rem; animation: glow 2.4s ease-in-out infinite; }
+.intro-note { margin: 10px 0 0; font-size: .85rem; color: #c4d6d6; }
+.intro-features { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; text-align: left; }
+.intro-features li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: rgba(240,244,243,.07); border: 1px solid rgba(184,242,162,.25); font-size: .85rem; color: #d6e2e1; }
+.intro-features strong { color: #f0f4f3; font-size: .95rem; }
+.intro.leaving .intro-content { opacity: 0; transform: scale(.96); }
+.intro.leaving .intro-scene img { transform: scale(1.35); filter: brightness(.3); animation: none; }
+@keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.14) translate(-1.5%, 1%); } }
+@keyframes fog { from { transform: translateX(-8%); } to { transform: translateX(8%); } }
+@keyframes haunt { 0%, 100% { opacity: .75; } 45% { opacity: .95; } 50% { opacity: .35; } 55% { opacity: .9; } }
+@keyframes glow { 50% { box-shadow: 0 0 0 6px rgba(184,242,162,.18), 0 0 28px rgba(184,242,162,.45); } }
+html[data-calm='true'] .intro-scene img, html[data-calm='true'] .intro-fog, html[data-calm='true'] .intro-duppy, html[data-calm='true'] .intro-title, html[data-calm='true'] .intro-enter { animation: none; }
+@media (max-width: 760px) {
+  .intro-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .intro-duppy { top: 3%; right: 2%; opacity: .6; }
+  .intro-content { padding: 18px 16px; }
+}
+@media (min-width: 1024px) and (min-height: 600px) {
+  .intro { height: 100%; min-height: 0; }
+}
+@media (min-width: 1024px) and (max-height: 760px) {
+  .intro-story { min-height: 6.6em; }
+  .intro-features li span { display: none; }
+}

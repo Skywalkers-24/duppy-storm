@@ -44,9 +44,19 @@ function load(): Persisted {
 
 
 
+/** The intro plays once per browser session. `?intro=0` skips it (tests, demos). */
+function firstScreen(): Screen {
+  try {
+    if (new URLSearchParams(window.location.search).get('intro') === '0') return 'start'
+    if (sessionStorage.getItem('duppy.introSeen')) return 'start'
+  } catch {
+    /* storage blocked: show the intro */
+  }
+  return 'intro'
+}
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Persisted>(load)
-  const [screen, setScreen] = useState<Screen>('start')
+  const [screen, setScreen] = useState<Screen>(firstScreen)
   const [stage, setStage] = useState<Stage>('calm')
   const [packed, setPacked] = useState<string[]>([])
   const [history, setHistory] = useState<number[]>([])
@@ -61,7 +71,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [state])
 
-  const activeStage: Stage = screen === 'replay' ? stage : 'calm'
+  const activeStage: Stage = screen === 'replay' ? stage : screen === 'intro' ? 'terror' : 'calm'
   useEffect(() => {
     applyTheme(activeStage)
     document.documentElement.dataset.calm = state.calm ? 'true' : 'false'
