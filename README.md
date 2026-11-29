@@ -2,6 +2,8 @@
 
 *In Caribbean folklore a duppy is a ghost. This one is a hurricane.*
 
+[![CI](https://github.com/Skywalkers-24/duppy-storm/actions/workflows/ci.yml/badge.svg)](https://github.com/Skywalkers-24/duppy-storm/actions/workflows/ci.yml)
+
 A hurricane-preparedness game for the Caribbean. Pick your town and a real past hurricane. The storm moves toward you on a map, and the closer it gets, the more the app haunts you: rain, lightning, cracks, whispers about what you forgot, then a blackout at landfall. Pack your kit before it hits. At the end you get a real, printable plan for your household that works offline.
 
 Built for **Kiroween 2026**, Costume Contest category.
