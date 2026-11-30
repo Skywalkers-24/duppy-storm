@@ -1,16 +1,13 @@
 import { expect, test } from '@playwright/test'
 
-test('storm ladder: the weakest storm is open, stronger ones are locked until survived', async ({ page }) => {
+test('every storm is open, listed from weakest to strongest', async ({ page }) => {
   await page.goto('/?intro=0')
   const cards = page.locator('.storm-card')
   await expect(cards).toHaveCount(5)
-  await expect(cards.first()).toContainText('Rung 1')
-  await expect(cards.first()).toHaveClass(/selected/)
-  await expect(page.locator('.storm-card.locked')).toHaveCount(4)
-  await expect(page.getByRole('radio', { name: /Dorian/ })).toBeDisabled()
-  await expect(page.getByText(/Survive \w+ to unlock/).first()).toBeVisible()
-  await page.goto('/?intro=0&unlock=1')
+  await expect(cards.first()).toContainText('Beryl')
   await expect(page.locator('.storm-card.locked')).toHaveCount(0)
+  await page.getByRole('radio', { name: /Dorian/ }).check({ force: true })
+  await expect(page.locator('.storm-card.selected')).toContainText('Dorian')
 })
 
 test('The Long Night: live meters, no answers shown, and the shelter-or-evacuate call halves the bag', async ({ page }) => {

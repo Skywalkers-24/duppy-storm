@@ -7,10 +7,7 @@ import { RUNGS } from '../data/storms'
 import { detectLang, translate } from '../i18n'
 import { Ctx, type AppCtx, type Persisted, type Screen } from './ctx'
 import { applyTheme } from './themes'
-import { unlockedIds } from '../core/night'
 
-/** `?unlock=1` opens every rung of the storm ladder (demos and tests). */
-const unlockAll = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('unlock') === '1'
 
 
 const KEY = 'duppy-storm.v1'
@@ -134,7 +131,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setHistory([])
     setPackMarks([])
   }, [])
-  const openStorms = useMemo(() => (unlockAll() ? new Set(RUNGS.map((r) => r.id)) : unlockedIds(RUNGS, state.stormsDone)), [state.stormsDone])
+  // Every storm is open from the start; the list still runs from weakest to strongest.
+  const openStorms = useMemo(() => new Set(RUNGS.map((r) => r.id)), [])
   const stormId = openStorms.has(state.stormId) ? state.stormId : (RUNGS[0]?.id ?? state.stormId)
   const plan = useMemo(() => generatePlan(state.profile), [state.profile])
   const place = PLACES.find((p) => p.id === state.placeId) ?? PLACES[0]
