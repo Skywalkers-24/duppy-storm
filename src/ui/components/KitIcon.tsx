@@ -12,7 +12,7 @@ const LUCIDE: Record<string, LucideIcon> = {
 /** Painted icon when one exists, otherwise a matching Lucide icon. Decorative: the item name is always shown as text. */
 export function KitIcon({ id, size, className }: { id: string; size: number; className?: string }) {
   const src = kitIcon(id)
-  if (src) return <img className={className} src={src} alt="" width={size} height={size} loading="lazy" />
+  if (src) return <img className={className} src={src} alt="" width={size} height={size} loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
   const Icon = LUCIDE[id] ?? Package
   return (
     <span className={`${className ?? ''} lucide-kit`} style={{ width: size, height: size }} aria-hidden="true">
@@ -31,7 +31,7 @@ const DECOY_EMOJI: Record<string, string> = {
 
 export function DecoyIcon({ id, size, className }: { id: string; size: number; className?: string }) {
   const emoji = DECOY_EMOJI[id]
-  if (!emoji) return <img className={className} src={img(`decoy-${id.replace(/_/g, '-')}.webp`)} alt="" width={size} height={size} loading="lazy" />
+  if (!emoji) return <img className={className} src={img(`decoy-${id.replace(/_/g, '-')}.webp`)} alt="" width={size} height={size} loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
   return (
     <span className={`${className ?? ''} emoji-icon`} style={className ? undefined : { width: size, height: size, fontSize: Math.round(size * 0.72) }} aria-hidden="true">
       {emoji}

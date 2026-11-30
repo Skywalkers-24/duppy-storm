@@ -514,7 +514,7 @@ export function Replay() {
 
       {toast && (
         <output className={`surprise ${toast.ok ? "good" : "bad"}`}>
-          <img src={img(`event-${toast.event.id.replace(/_/g, '-')}.webp`)} alt="" width={160} height={100} />
+          <img src={img(`event-${toast.event.id.replace(/_/g, '-')}.webp`)} alt="" width={160} height={100} onError={(e) => { e.currentTarget.style.display = 'none' }} />
           <div>
             <strong>{t(`surprise.${toast.event.id}` as Key)}</strong>
             <p>{t(`surprise.${toast.event.id}.${toast.ok ? 'ok' : 'bad'}` as Key)}</p>
