@@ -71,6 +71,12 @@ test("Duppy's Bag counts weight, and the Flood Run map is drawn as a village", a
   await page.getByRole('button', { name: 'Leave the house' }).click()
   await expect(page.locator('.flood-map .tile-svg').first()).toBeVisible()
   await expect(page.locator('.flood-map .you')).toHaveCount(1)
-  await page.waitForTimeout(4000)
+  await expect(page.locator('.flood-map .can-go').first()).toBeVisible()
+  // Tap the shelter: the family walks there on its own, one step at a time.
+  await page.locator('.flood-map .t-shelter').click()
+  // Either the family arrives (the score shows) or it is still walking with several steps taken.
+  await expect
+    .poll(async () => (await page.locator('#fr-h').count()) > 0 || Number(((await page.locator('.flood-stats output').textContent()) ?? '').replace(/\D/g, '')) > 2, { timeout: 10_000 })
+    .toBe(true)
   await page.screenshot({ path: 'e2e-artifacts/features-flood.png' })
 })

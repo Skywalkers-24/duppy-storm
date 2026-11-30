@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Tile } from '../../core/flood'
+import { PICKUP_EMOJI, type PickupId, type Tile } from '../../core/flood'
 
 /**
  * One square of the Flood Run village, drawn top-down like a map: grass that gets lighter on high ground,
@@ -21,6 +21,29 @@ export interface TileView {
   /** Show the depth number (squares next to the player). */
   showDepth: boolean
   helped: boolean
+  pickup?: PickupId
+}
+
+/** A downed power line or a fallen tree across the street. */
+function Hazard({ wire }: { wire: boolean }) {
+  if (wire)
+    return (
+      <g>
+        <rect x={12} y={12} width={10} height={10} rx={2} fill="#6b4f2a" />
+        <path d="M17 17 L40 46 L52 38 L66 64 L84 82" stroke="#1b1b1b" strokeWidth={4} fill="none" strokeLinecap="round" />
+        <circle cx={84} cy={82} r={7} fill="#ffd166" className="spark" />
+        <rect x={26} y={60} width={48} height={22} rx={5} fill="#ffd166" stroke="#1b1b1b" strokeWidth={2} />
+        <text x={50} y={77} textAnchor="middle" fontSize={16} fontWeight={900} fill="#1b1b1b">⚡</text>
+      </g>
+    )
+  return (
+    <g>
+      <rect x={6} y={44} width={88} height={12} rx={6} fill="#6b4f2a" transform="rotate(-28 50 50)" />
+      <circle cx={78} cy={30} r={16} fill="#3f7d3a" />
+      <circle cx={66} cy={22} r={11} fill="#4f9446" />
+      <circle cx={88} cy={42} r={10} fill="#356b31" />
+    </g>
+  )
 }
 
 const GRASS = ['#36502e', '#41603a', '#4d6e43', '#5a7c4c']
@@ -142,6 +165,15 @@ export function FloodTile(v: TileView) {
         {dryGround}
         <Street links={v.links} low={low} />
         {v.tile === 'home' && <Badge fill="#f4b942">🏠</Badge>}
+        {v.tile === 'hazard' && <Hazard wire={h % 2 === 0} />}
+        {v.pickup && (
+          <g className="pickup">
+            <circle cx={50} cy={50} r={17} fill="#fff" stroke="#f4b942" strokeWidth={4} />
+            <text x={50} y={58} textAnchor="middle" fontSize={20}>
+              {PICKUP_EMOJI[v.pickup]}
+            </text>
+          </g>
+        )}
         {v.tile === 'neighbour' && <Badge fill={v.helped ? '#2e7d32' : '#c2185b'}>{v.helped ? '✓' : '👵'}</Badge>}
       </>
     )

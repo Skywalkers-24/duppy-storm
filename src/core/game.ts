@@ -21,9 +21,9 @@ export interface DifficultySettings {
 }
 
 export const DIFFICULTIES: Record<Difficulty, DifficultySettings> = {
-  easy: { seconds: 55, slots: 10, decoys: 3, mythsPerCard: 1, events: 1 },
-  normal: { seconds: 42, slots: 8, decoys: 6, mythsPerCard: 1, events: 2 },
-  hard: { seconds: 30, slots: 6, decoys: 6, mythsPerCard: 2, events: 3 },
+  easy: { seconds: 40, slots: 10, decoys: 3, mythsPerCard: 1, events: 1 },
+  normal: { seconds: 32, slots: 8, decoys: 6, mythsPerCard: 1, events: 2 },
+  hard: { seconds: 24, slots: 6, decoys: 6, mythsPerCard: 2, events: 3 },
 }
 
 /* ------------------------------------------------------------------ */

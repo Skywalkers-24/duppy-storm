@@ -1,4 +1,4 @@
-import type { Difficulty } from './game'
+import { shuffle, type Difficulty } from './game'
 
 /**
  * Flood Run: get your family from home to the shelter while the sea floods the village.
@@ -10,7 +10,17 @@ import type { Difficulty } from './game'
  * deterministic, fair and testable: water only ever rises, and every map is winnable.
  */
 
-export type Tile = 'road' | 'house' | 'home' | 'shelter' | 'neighbour' | 'sea'
+export type Tile = 'road' | 'house' | 'home' | 'shelter' | 'neighbour' | 'sea' | 'hazard'
+
+/** Things lying in the street that you can grab on the way (a bonus that may cost a detour). */
+export const PICKUPS = ['water', 'flashlight', 'first_aid', 'radio'] as const
+export type PickupId = (typeof PICKUPS)[number]
+export const PICKUP_EMOJI: Record<PickupId, string> = { water: '💧', flashlight: '🔦', first_aid: '🩹', radio: '📻' }
+export interface Pickup {
+  x: number
+  y: number
+  id: PickupId
+}
 
 export interface FloodSettings {
   size: number
@@ -18,12 +28,17 @@ export interface FloodSettings {
   tickMs: number
   /** Extra ticks of slack the player gets over the tightest safe route. */
   slack: number
+  /** Streets blocked by a downed power line or a fallen tree. */
+  hazards: number
+  pickups: number
+  /** Ticks of head start before the water starts to rise anywhere on land. */
+  grace: number
 }
 
 export const FLOOD_SETTINGS: Record<Difficulty, FloodSettings> = {
-  easy: { size: 7, tickMs: 1300, slack: 6 },
-  normal: { size: 9, tickMs: 950, slack: 4 },
-  hard: { size: 11, tickMs: 700, slack: 2 },
+  easy: { size: 9, tickMs: 1800, slack: 12, hazards: 1, pickups: 3, grace: 8 },
+  normal: { size: 11, tickMs: 1300, slack: 8, hazards: 2, pickups: 3, grace: 6 },
+  hard: { size: 13, tickMs: 1000, slack: 5, hazards: 3, pickups: 4, grace: 4 },
 }
 
 export interface FloodMap {
@@ -36,6 +51,7 @@ export interface FloodMap {
   home: [number, number]
   shelter: [number, number]
   neighbour: [number, number] | null
+  pickups: Pickup[]
   /** Fewest steps from home to the shelter that stay dry. */
   bestSteps: number
 }
@@ -98,7 +114,7 @@ export function safeSteps(map: Pick<FloodMap, 'size' | 'tiles' | 'floodAt'>, fro
 
 /** Build a winnable village. Tries seeds from `rand` until the shelter can be reached with the given slack. */
 export function buildFloodMap(difficulty: Difficulty, rand: () => number): FloodMap {
-  const { size: n, slack } = FLOOD_SETTINGS[difficulty]
+  const { size: n, slack, hazards, pickups: pickupCount, grace } = FLOOD_SETTINGS[difficulty]
   for (let attempt = 0; attempt < 200; attempt++) {
     const tiles: Tile[][] = Array.from({ length: n }, (_, y) =>
       Array.from({ length: n }, (_, x): Tile => {
@@ -126,6 +142,9 @@ export function buildFloodMap(difficulty: Difficulty, rand: () => number): Flood
     tiles[home[1]][home[0]] = 'home'
     tiles[shelter[1]][shelter[0]] = 'shelter'
     height[shelter[1]][shelter[0]] = 3
+    // Downed power lines and fallen trees block a few streets (water still flows past them).
+    const spots = roads.filter(([x, y]) => Math.abs(x - home[0]) + Math.abs(y - home[1]) > 1 && Math.abs(x - shelter[0]) + Math.abs(y - shelter[1]) > 1)
+    for (const [x, y] of shuffle(spots, rand).slice(0, hazards)) tiles[y][x] = 'hazard'
     const floodAt0 = computeFlood(tiles, height)
     // Stretch the flood so the best route has exactly `slack` spare ticks.
     const raw = safeSteps({ size: n, tiles, floodAt: floodAt0.map((r) => r.map((v) => v * 10)) }, home, shelter)
@@ -138,15 +157,18 @@ export function buildFloodMap(difficulty: Difficulty, rand: () => number): Flood
       else lo = mid
     }
     const scale = hi * (1 + slack / Math.max(1, raw))
-    const floodAt = floodAt0.map((r) => r.map((v) => (Number.isFinite(v) ? Math.ceil(v * scale) : Infinity)))
+    const floodAt = floodAt0.map((r) => r.map((v) => (Number.isFinite(v) ? Math.ceil(v * scale) + (v > 0 ? grace : 0) : Infinity)))
     floodAt[home[1]][home[0]] = Math.max(floodAt[home[1]][home[0]], 3)
     const bestSteps = safeSteps({ size: n, tiles, floodAt }, home, shelter)
     if (!Number.isFinite(bestSteps)) continue
     // An older neighbour near the route who needs a knock on the door (optional bonus).
-    const near = roads.filter(([x, y]) => (x !== home[0] || y !== home[1]) && (x !== shelter[0] || y !== shelter[1]) && floodAt[y][x] > bestSteps + 4)
+    const reach = (x: number, y: number) => Number.isFinite(safeSteps({ size: n, tiles, floodAt }, home, [x, y]))
+    const near = roads.filter(([x, y]) => tiles[y][x] === 'road' && floodAt[y][x] > bestSteps + 4 && reach(x, y))
     const neighbour = near.length ? near[Math.floor(rand() * near.length)] : null
     if (neighbour) tiles[neighbour[1]][neighbour[0]] = 'neighbour'
-    return { size: n, tiles, height, floodAt, home, shelter, neighbour, bestSteps }
+    const free = shuffle(near.filter(([x, y]) => tiles[y][x] === 'road' && floodAt[y][x] > bestSteps + 2), rand).slice(0, pickupCount)
+    const pickups = free.map(([x, y], i) => ({ x, y, id: PICKUPS[i % PICKUPS.length] }))
+    return { size: n, tiles, height, floodAt, home, shelter, neighbour, pickups, bestSteps }
   }
   throw new Error('could not build a flood map')
 }
@@ -161,11 +183,12 @@ export interface FloodResult {
   score: number
 }
 
-/** 100 for the best route; minus 4 per extra step; plus 15 for checking on the neighbour (max 100). 0 if the water got you. */
-export function scoreFlood(map: FloodMap, r: { reached: boolean; drowned: boolean; steps: number; helpedNeighbour: boolean }): FloodResult {
+/** 100 for the best route; minus 4 per extra step; plus 15 for checking on the neighbour and 8 per supply picked up (max 100). 0 if the water got you. */
+export function scoreFlood(map: FloodMap, r: { reached: boolean; drowned: boolean; steps: number; helpedNeighbour: boolean; pickups?: number }): FloodResult {
   if (!r.reached || r.drowned) return { ...r, score: 0 }
   const extra = Math.max(0, r.steps - map.bestSteps)
-  const score = Math.max(10, Math.min(100, 100 - 4 * extra + (r.helpedNeighbour ? 15 : 0)))
+  const bonus = 8 * Math.max(0, Math.min(map.pickups.length, Math.floor(r.pickups ?? 0)))
+  const score = Math.max(10, Math.min(100, 100 - 4 * extra + (r.helpedNeighbour ? 15 : 0) + bonus))
   return { ...r, score }
 }
 
@@ -184,4 +207,42 @@ export function depthCm(map: FloodMap, x: number, y: number, tick: number): numb
 export const risingSoon = (map: FloodMap, x: number, y: number, tick: number, ticks = 2) => {
   const at = map.floodAt[y]?.[x] ?? Infinity
   return Number.isFinite(at) && tick < at && at - tick <= ticks
+}
+
+/**
+ * Shortest path over streets that are dry right now (tap-to-walk). Returns the squares to step on,
+ * not including `from`; empty when the target cannot be reached on dry ground.
+ */
+export function pathTo(map: FloodMap, from: [number, number], to: [number, number], tick: number): [number, number][] {
+  const n = map.size
+  if (!inside(n, to[0], to[1]) || !walkable(map.tiles[to[1]][to[0]])) return []
+  const prev = new Map<string, string>()
+  const key = (x: number, y: number) => `${x},${y}`
+  const start = key(from[0], from[1])
+  prev.set(start, '')
+  let frontier: [number, number][] = [from]
+  while (frontier.length) {
+    const next: [number, number][] = []
+    for (const [x, y] of frontier) {
+      if (x === to[0] && y === to[1]) {
+        const out: [number, number][] = []
+        let k = key(x, y)
+        while (k !== start) {
+          const [a, b] = k.split(',').map(Number)
+          out.unshift([a, b])
+          k = prev.get(k) as string
+        }
+        return out
+      }
+      for (const [dx, dy] of DIRS) {
+        const nx = x + dx, ny = y + dy
+        if (!inside(n, nx, ny) || prev.has(key(nx, ny)) || !walkable(map.tiles[ny][nx])) continue
+        if (map.tiles[ny][nx] !== 'shelter' && isFlooded(map, nx, ny, tick)) continue
+        prev.set(key(nx, ny), key(x, y))
+        next.push([nx, ny])
+      }
+    }
+    frontier = next
+  }
+  return []
 }

@@ -689,3 +689,40 @@ html[data-calm='true'] .tile-svg .waves, html[data-calm='true'] .tile-svg .risin
 .bag-fill.kg.heavy > div { background: #ff9484; }
 .emoji-icon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; flex: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
 .pack-icon.emoji-icon { font-size: 30px; } .replay .pack-icon.emoji-icon { font-size: 22px; }
+
+/* ---------- Flood Run: clear side panel, tap-to-walk highlights ---------- */
+.flood-map .tile.can-go::after, .flood-map .tile.on-path::after, .flood-map .tile.target::after { content: ''; position: absolute; inset: 3px; border-radius: 6px; pointer-events: none; z-index: 1; }
+.flood-map .tile.can-go::after { box-shadow: inset 0 0 0 3px rgba(184,242,162,.85); animation: glow 1.4s ease-in-out infinite; }
+.flood-map .tile.on-path::after { background: radial-gradient(circle, rgba(255,255,255,.75) 0 12%, transparent 13%); }
+.flood-map .tile.target::after { box-shadow: inset 0 0 0 3px #ffd166; background: none; }
+.flood-map .tile:hover::before { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.12); pointer-events: none; z-index: 1; }
+@keyframes glow { 50% { box-shadow: inset 0 0 0 3px rgba(184,242,162,.35); } }
+html[data-calm='true'] .flood-map .tile.can-go::after { animation: none; }
+.tile-svg .spark { animation: spark .5s steps(2) infinite; }
+@keyframes spark { 50% { opacity: .2; } }
+.flood-side { gap: 12px; align-items: stretch; min-width: 0; }
+.flood-status { display: flex; flex-direction: column; gap: 12px; }
+.flood-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+.flood-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.flood-stats small { font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.flood-stats output, .flood-stats strong { font-size: 1rem; font-weight: 800; }
+.flood-stats .todo { filter: grayscale(1); opacity: .45; }
+.danger { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: .9rem; }
+.danger-bar { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--fg) 12%, transparent); overflow: hidden; }
+.danger-bar > div { height: 100%; background: linear-gradient(90deg, #4f8fbf, #1d5d8a 60%, #ff6b5b); transition: width .4s ease; }
+.flood-note { margin: 0; font-size: .85rem; color: var(--muted); min-height: 2.4em; }
+.flood-note.warn { color: #ff9484; font-weight: 700; }
+.flood-key .h3 { margin: 0 0 6px; }
+.flood-key .flood-legend { font-size: .8rem; }
+.flood-side .game-result { max-width: none; }
+.flood-side .game-result .title { font-size: clamp(1.4rem, 2.6vw, 2.1rem); }
+@media (min-width: 1024px) {
+  .flood-layout { grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); }
+}
+@media (min-width: 1024px) and (min-height: 600px) {
+  .flood-map { height: min(100%, calc(100dvh - 150px)); }
+  .flood-side { overflow-y: auto; max-height: calc(100dvh - 150px); }
+}
+.flood-status .dpad .btn.round { width: 52px; height: 52px; min-height: 52px; }
+.flood-status .dpad-row { gap: 44px; }
+.flood-status .dpad { gap: 2px; }
