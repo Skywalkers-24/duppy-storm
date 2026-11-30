@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react'
 import type { EmergencyCard, HouseholdProfile, LatLon, Lang, Plan, Stage } from '../core/types'
 import type { Key } from '../i18n'
-import type { Badge, Difficulty, RunRecord } from '../core/game'
+import type { Badge, Difficulty, GameId, RunResult } from '../core/game'
 
-export type Screen = 'intro' | 'start' | 'questions' | 'replay' | 'plan' | 'survived'
+export type Screen = 'intro' | 'start' | 'games' | 'questions' | 'replay' | 'grab' | 'whispers' | 'plan' | 'survived'
 
 export interface Persisted {
   lang: Lang
@@ -14,7 +14,6 @@ export interface Persisted {
   profile: HouseholdProfile
   ticked: string[]
   hasPlan: boolean
-  largeText: boolean
   card: EmergencyCard
   difficulty: Difficulty
   /** Best storm score per 'stormId:difficulty'. */
@@ -45,8 +44,13 @@ export interface AppCtx extends Persisted {
   packMarks: number[]
   addPackMark: (p: number) => void
   /** The last finished (or abandoned) run, for the results screen. */
-  run: RunRecord | null
-  setRun: (r: RunRecord | null) => void
+  run: RunResult | null
+  /** Which game the household screen leads to. */
+  nextGame: GameId
+  setNextGame: (g: GameId) => void
+  /** Save a finished game's result: best score per key and any new badges. Returns true for a new best. */
+  saveResult: (bestKeyName: string, score: number, badges?: Badge[], stormDone?: string) => boolean
+  setRun: (r: RunResult | null) => void
 }
 
 export const Ctx = createContext<AppCtx | null>(null)
@@ -56,3 +60,6 @@ export function useApp(): AppCtx {
   if (!v) throw new Error('useApp outside provider')
   return v
 }
+
+/** Set once the intro has been entered on this device. */
+export const INTRO_SEEN_KEY = 'duppy.introSeen'

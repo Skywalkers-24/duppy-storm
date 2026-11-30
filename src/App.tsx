@@ -1,8 +1,11 @@
 import { MotionConfig, motion } from 'motion/react'
 import { AppProvider } from './ui/app-context'
 import { useApp } from './ui/ctx'
-import { Footer, Header } from './ui/components/Header'
+import { Header } from "./ui/components/Header"
+import { Games } from './ui/screens/Games'
+import { Grab } from './ui/screens/Grab'
 import { Intro } from './ui/screens/Intro'
+import { Whispers } from './ui/screens/Whispers'
 import { Plan } from './ui/screens/Plan'
 import { Questionnaire } from './ui/screens/Questionnaire'
 import { Replay } from './ui/screens/Replay'
@@ -16,6 +19,12 @@ function Current() {
       return <Intro />
     case 'start':
       return <Start />
+    case 'games':
+      return <Games />
+    case 'grab':
+      return <Grab />
+    case 'whispers':
+      return <Whispers />
     case 'questions':
       return <Questionnaire />
     case 'replay':
@@ -49,7 +58,6 @@ function Screens() {
           <Current />
         </motion.div>
 
-      <Footer />
     </MotionConfig>
   )
 }

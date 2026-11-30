@@ -3,14 +3,14 @@ import { expect, test } from '@playwright/test'
 const shot = (name: string) => `e2e-artifacts/${name}.png`
 
 test('full flow: start, questions, haunted replay, survived, plan, offline', async ({ page, context }) => {
-  await page.goto('/?replaySeconds=8&intro=0')
+  await page.goto('/?replaySeconds=8&intro=0&cards=0')
   await expect(page.getByRole('heading', { name: 'Duppy Storm' })).toBeVisible()
-  await expect(page.getByText('not an official warning', { exact: false })).toBeVisible()
   await page.waitForTimeout(800) // let the entry animation finish
   await page.screenshot({ path: shot('1-start') })
 
   await page.getByRole("radio", { name: /Irma/ }).check({ force: true })
   await page.getByRole('button', { name: 'Begin' }).click()
+  await page.getByRole('button', { name: 'Play: The Long Night' }).click()
   // One screen: add a child, tick "has a vehicle" off and on, then start.
   await expect(page.getByRole('heading', { name: 'Your household' })).toBeVisible()
   await page.getByRole('button', { name: 'Children +' }).click()
@@ -47,6 +47,7 @@ test('full flow: start, questions, haunted replay, survived, plan, offline', asy
   await page.getByRole('button', { name: 'See my full plan' }).click()
   await expect(page.getByRole('heading', { name: 'Your plan' })).toBeVisible()
   await expect(page.getByText('7-day plan for 3 people')).toBeVisible()
+  await expect(page.getByText('It is not an official warning', { exact: false })).toBeVisible()
   await expect(page.getByText(/\d+% ready/)).toBeVisible()
   await page.getByLabel("Meeting place if we get separated").fill("The big mango tree")
   await page.getByRole('checkbox', { name: /Drinking water/ }).check()
@@ -57,9 +58,7 @@ test('full flow: start, questions, haunted replay, survived, plan, offline', asy
   await page.reload()
   await context.setOffline(true)
   await page.reload()
-  // A reload opens the start screen; the saved plan is one tap away and is restored from storage.
-  await expect(page.getByRole('heading', { name: 'Duppy Storm' })).toBeVisible()
-  await page.getByRole('button', { name: 'Your plan' }).click()
+  // A reload, even offline, returns to the same screen with the saved plan, ticks and card.
   await expect(page.getByRole('heading', { name: 'Your plan' })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: /Drinking water/ })).toBeChecked()
   await expect(page.getByLabel("Meeting place if we get separated")).toHaveValue("The big mango tree")
@@ -67,9 +66,10 @@ test('full flow: start, questions, haunted replay, survived, plan, offline', asy
 })
 
 test('calm mode removes flashes and the blackout', async ({ page }) => {
-  await page.goto('/?replaySeconds=5&intro=0')
-  await page.getByRole('checkbox', { name: /Calm mode/ }).check()
+  await page.goto('/?replaySeconds=5&intro=0&cards=0')
+  await page.getByRole('checkbox', { name: /Gentle mode/ }).check()
   await page.getByRole('button', { name: 'Begin' }).click()
+  await page.getByRole('button', { name: 'Play: The Long Night' }).click()
   await page.getByRole('button', { name: 'Make my plan' }).click()
   await page.getByRole('button', { name: 'Play' }).click()
   await expect(page.locator('.dread-stage')).toHaveText('Landfall', { timeout: 30_000 })

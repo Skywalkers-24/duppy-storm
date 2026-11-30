@@ -31,7 +31,7 @@ const HOUSES: { id: HouseType; icon: LucideIcon }[] = [
 
 /** One screen, no steps: counters, a few toggles and the home type. Everything has a sensible default. */
 export function Questionnaire() {
-  const { t, go, set, profile, resetPacked } = useApp()
+  const { t, go, set, profile, resetPacked, nextGame } = useApp()
   const [draft, setDraft] = useState<HouseholdProfile>(profile)
   const patch = (p: Partial<HouseholdProfile>) => setDraft((d) => ({ ...d, ...p }))
 
@@ -43,13 +43,13 @@ export function Questionnaire() {
   const start = (p: HouseholdProfile) => {
     set({ profile: p, hasPlan: true, ticked: [] })
     resetPacked()
-    go('replay')
+    go(nextGame === 'grab' ? 'grab' : 'replay')
   }
 
   return (
     <main className="screen questions-screen" id="main">
       <div className="q-head">
-        <img className="q-duppy" src={img('duppy-calm.webp')} alt="" width={72} height={72} />
+        <img className="q-duppy" src={img("duppy-warning.webp")} alt="" width={72} height={72} />
         <div>
           <h1 className="q-title">{t('q.title')}</h1>
           <p className="muted">{t('q.hint')}</p>

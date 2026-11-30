@@ -41,8 +41,8 @@ export function Start() {
   return (
     <main className="screen start" id="main">
       <figure className="banner">
-        <img className="banner-scene" {...scene("hero-calm")} sizes="(max-width: 760px) 100vw, 760px" alt="" width={960} height={540} fetchPriority="high" />
-        <img className="banner-duppy" src={img("duppy-calm.webp")} alt="" width={160} height={160} />
+        <img className="banner-scene" {...scene("hero-haunted")} sizes="(max-width: 1024px) 100vw, 60vw" alt="" width={960} height={540} fetchPriority="high" />
+        <img className="banner-duppy" src={img("duppy-warning.webp")} alt="" width={160} height={160} />
       </figure>
       <motion.div className="hero" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }}>
         <img className="hero-logo" src={img("logo-mark.webp")} alt="" width={96} height={96} />
@@ -108,7 +108,7 @@ export function Start() {
       </div>
 
       <div className="row">
-        <motion.button type="button" className="btn primary big" whileTap={{ scale: 0.97 }} onClick={() => go('questions')}>
+        <motion.button type="button" className="btn primary big" whileTap={{ scale: 0.97 }} onClick={() => go('games')}>
           {t('start.begin')}
         </motion.button>
         {hasPlan && (
@@ -127,6 +127,9 @@ export function Start() {
             <li key={k}>{t(k)}</li>
           ))}
         </ol>
+        <button type="button" className="btn ghost small" onClick={() => go("intro")}>
+          {t("start.replayIntro")}
+        </button>
       </section>
     </main>
   )

@@ -2,8 +2,26 @@ import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { categoryFor, dreadFor, stageFor } from '../../core/dread'
 import { buildReplay, sample } from '../../core/storm'
+import {
+  DECOYS,
+  DIFFICULTIES,
+  bestKey,
+  cardOptions,
+  decisionCards,
+  dueCard,
+  earnedBadges,
+  pickEvents,
+  rng,
+  scoreRecord,
+  shuffle,
+  type DecisionCard,
+  type RunRecord,
+  type StormEvent,
+} from '../../core/game'
 import { STORMS } from '../../data/storms'
 import type { Key } from '../../i18n'
+import { DecisionDialog } from '../components/DecisionDialog'
+import { img } from '../assets'
 import { Synth } from '../audio/synth'
 import { loadStormMap } from '../components/load-map'
 import { useApp } from '../ctx'
@@ -14,31 +32,54 @@ import { Cracks, Flashlight, Lightning, RainCanvas } from '../effects/Effects'
 // The map brings the 50m world data (the biggest asset), so it loads only when the replay opens.
 const StormMap = lazy(() => loadStormMap().then((m) => ({ default: m.StormMap })))
 
-const DEFAULT_DURATION_MS = 75_000
-
-/** `?replaySeconds=8` shortens the replay (used by the end-to-end tests and for quick demos). */
-function replayDuration(): number {
+/** `?replaySeconds=8` shortens the replay (tests and quick demos); otherwise the difficulty sets it. */
+function replayDuration(defaultSeconds: number): number {
   const v = Number(new URLSearchParams(window.location.search).get('replaySeconds'))
-  return Number.isFinite(v) && v >= 3 && v <= 300 ? v * 1000 : DEFAULT_DURATION_MS
+  return (Number.isFinite(v) && v >= 3 && v <= 300 ? v : defaultSeconds) * 1000
 }
 
+/** `?cards=0` turns off the decision cards (used by tests that only check the storm effects). */
+const cardsEnabled = () => new URLSearchParams(window.location.search).get('cards') !== '0'
+
+type Toast = { event: StormEvent; ok: boolean }
+
 export function Replay() {
-  const { t, go, stormId, user, calm, plan, packed, togglePacked, setStage, placeName, setHistory, addPackMark, resetPacked } = useApp()
+  const { t, go, stormId, user, calm, plan, packed, togglePacked, setStage, placeName, setHistory, addPackMark, resetPacked, difficulty, badges, stormsDone, saveResult, setRun } = useApp()
   const storm = STORMS.find((s) => s.id === stormId) ?? STORMS[0]
   const replay = useMemo(() => buildReplay(storm, user), [storm, user])
+  const settings = DIFFICULTIES[difficulty]
   const [progress, setProgress] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [sound, setSound] = useState(false)
   const [whisperIdx, setWhisperIdx] = useState(0)
   const synth = useRef(new Synth())
-  const duration = useMemo(() => replayDuration(), [])
+  const duration = useMemo(() => replayDuration(settings.seconds), [settings.seconds])
   const historyRef = useRef<number[]>([])
+
+  // ---- The Long Night: one seed per run makes cards, traps, events and decoys repeatable within a run ----
+  const [runSeed, setRunSeed] = useState(() => Date.now() >>> 0)
+  const cardsOn = useMemo(() => cardsEnabled(), [])
+  const cards = useMemo(() => decisionCards(plan.timeline, true), [plan.timeline])
+  const events = useMemo(() => pickEvents(plan, settings.events, rng(runSeed + 1)), [plan, settings.events, runSeed])
+  const decoys = useMemo(() => shuffle(DECOYS, rng(runSeed + 2)).slice(0, settings.decoys), [settings.decoys, runSeed])
+  const [answered, setAnswered] = useState<number[]>([])
+  /** Cards only appear once the player has pressed Play. */
+  const [started, setStarted] = useState(false)
+  const progressRef = useRef(0)
+  const [tally, setTally] = useState({ stepsShown: 0, stepsChosen: 0, mythsShown: 0, mythsPicked: [] as string[], chosen: [] as string[] })
+  const [eventsSeen, setEventsSeen] = useState<{ id: string; ok: boolean }[]>([])
+  const [toast, setToast] = useState<Toast | null>(null)
+  const [bagMsg, setBagMsg] = useState(false)
+  const optionsFor = (c: DecisionCard) => cardOptions(c, settings.mythsPerCard, rng(runSeed + Math.round(c.hoursBefore * 7919)))
 
   const s = sample(replay, progress)
   const dread = dreadFor(s.distanceKm, s.kt)
   const stage = stageFor(dread)
   const cat = categoryFor(s.kt)
   const done = progress >= 1
+  // The decision card due now (derived, not stored): the storm waits while it is open.
+  const openCard = cardsOn && started ? (dueCard(cards, s.hoursToClosest, answered) ?? null) : null
+  const running = playing && !openCard
 
   useEffect(() => {
     setStage(stage)
@@ -51,23 +92,39 @@ export function Replay() {
     [setStage],
   )
 
+  // Refs let the animation loop read the latest values without restarting every frame.
+  const live = useRef({ events, eventsSeen, packed, sound })
   useEffect(() => {
-    if (!playing) return
+    live.current = { events, eventsSeen, packed, sound }
+  }, [events, eventsSeen, packed, sound])
+
+  useEffect(() => {
+    if (!running) return
     let raf = 0
     let last = performance.now()
     const tick = (now: number) => {
       const dt = now - last
       last = now
-      setProgress((p) => {
-        const n = Math.min(1, p + dt / duration)
-        if (n >= 1) setPlaying(false)
-        return n
-      })
-      raf = requestAnimationFrame(tick)
+      const n = Math.min(1, progressRef.current + dt / duration)
+      progressRef.current = n
+      setProgress(n)
+      if (n >= 1) setPlaying(false)
+      // Surprise events: the kit packed at that moment decides how it goes.
+      const h = sample(replay, n).hoursToClosest
+      const L = live.current
+      const e = L.events.find((ev) => h <= ev.atHours && !L.eventsSeen.some((x) => x.id === ev.id))
+      if (e) {
+        const ok = L.packed.includes(e.needs)
+        L.eventsSeen = [...L.eventsSeen, { id: e.id, ok }]
+        setEventsSeen(L.eventsSeen)
+        setToast({ event: e, ok })
+        if (L.sound && !ok) synth.current.thunder()
+      }
+      if (n < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [playing, duration])
+  }, [running, duration, replay])
 
   // Record dread at about 100 evenly spaced moments, for the chart on the results screen.
   useEffect(() => {
@@ -110,18 +167,83 @@ export function Replay() {
   const restart = () => {
     historyRef.current = []
     resetPacked()
+    setRunSeed((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)
+    setAnswered([])
+    setTally({ stepsShown: 0, stepsChosen: 0, mythsShown: 0, mythsPicked: [], chosen: [] })
+    setEventsSeen([])
+    setToast(null)
+    progressRef.current = 0
     setProgress(0)
+    setStarted(true)
     setPlaying(true)
   }
 
+
+  const closeCard = (chosenSteps: string[], pickedMyths: string[]) => {
+    if (!openCard) return
+    const opts = optionsFor(openCard)
+    setTally((x) => ({
+      stepsShown: x.stepsShown + opts.filter((o) => o.kind === 'step').length,
+      stepsChosen: x.stepsChosen + chosenSteps.length,
+      mythsShown: x.mythsShown + opts.filter((o) => o.kind === 'myth').length,
+      mythsPicked: [...x.mythsPicked, ...pickedMyths],
+      chosen: [...x.chosen, ...chosenSteps],
+    }))
+    setAnswered((a) => [...a, openCard.hoursBefore])
+    setPlaying(true)
+  }
+
+  useEffect(() => {
+    if (!toast) return
+    const id = window.setTimeout(() => setToast(null), 4500)
+    return () => window.clearTimeout(id)
+  }, [toast])
+
   const pack = (id: string) => {
-    if (!packed.includes(id)) addPackMark(progress)
+    const isIn = packed.includes(id)
+    if (!isIn && packed.length >= settings.slots) {
+      setBagMsg(true)
+      window.setTimeout(() => setBagMsg(false), 2500)
+      return
+    }
+    if (!isIn) addPackMark(progress)
     togglePacked(id)
   }
 
   const critical = plan.kit.filter((k) => k.priority === 'critical')
   const missing = critical.filter((k) => !packed.includes(k.id))
-  const items = [...plan.kit].filter((k) => k.priority !== 'normal').sort((a, b) => (a.priority === b.priority ? 0 : a.priority === 'critical' ? -1 : 1))
+  const kitItems = [...plan.kit].filter((k) => k.priority !== 'normal').sort((a, b) => (a.priority === b.priority ? 0 : a.priority === 'critical' ? -1 : 1))
+  // Useless items are mixed into the grid on Normal and Duppy difficulty.
+  const grid = useMemo(() => {
+    const kits = kitItems.map((k) => ({ kind: 'kit' as const, k }))
+    if (decoys.length === 0) return kits
+    return shuffle([...kits, ...decoys.map((id) => ({ kind: 'decoy' as const, id }))], rng(runSeed + 3))
+    // kitItems is derived from plan.kit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan.kit, decoys, runSeed])
+
+  const finish = () => {
+    const record: RunRecord = {
+      difficulty,
+      stormId: storm.id,
+      criticalTotal: critical.length,
+      criticalPacked: critical.length - missing.length,
+      stepsShown: tally.stepsShown,
+      stepsChosen: tally.stepsChosen,
+      mythsShown: tally.mythsShown,
+      mythsPicked: tally.mythsPicked,
+      eventsTotal: eventsSeen.length,
+      eventsHandled: eventsSeen.filter((e) => e.ok).length,
+      decoysPacked: packed.filter((id) => (DECOYS as readonly string[]).includes(id)).length,
+      finished: progress >= 0.9,
+    }
+    const earned = earnedBadges(record, stormsDone, STORMS.map((x) => x.id))
+    const newBadges = earned.filter((b) => !badges.includes(b))
+    const newBest = record.finished ? saveResult(bestKey(storm.id, difficulty), scoreRecord(record).score, earned, storm.id) : false
+    const skippedSteps = cards.flatMap((c) => c.steps.map((x) => x.id)).filter((id) => !tally.chosen.includes(id))
+    setRun({ ...record, newBadges, newBest, skippedSteps })
+    go('survived')
+  }
 
   useEffect(() => {
     const id = window.setInterval(() => setWhisperIdx((i) => i + 1), 3500)
@@ -143,7 +265,7 @@ export function Replay() {
       </div>
       <RainCanvas dread={dread} calm={calm} />
       <Cracks dread={dread} calm={calm} />
-      <Lightning stage={stage} calm={calm} running={playing} onThunder={() => sound && synth.current.thunder()} />
+      <Lightning stage={stage} calm={calm} running={running} onThunder={() => sound && synth.current.thunder()} />
       <Flashlight stage={stage} calm={calm} />
 
       <div className="hud">
@@ -172,14 +294,14 @@ export function Replay() {
       </Suspense>
 
       <div className="row controls">
-        <button type="button" className="btn primary" onClick={() => (done ? restart() : setPlaying(!playing))}>
+        <button type="button" className="btn primary" onClick={() => (done ? restart() : (setStarted(true), setPlaying(!playing)))}>
           {playing ? <Pause aria-hidden size={18} /> : done ? <RotateCcw aria-hidden size={18} /> : <Play aria-hidden size={18} />}{' '}
           {playing ? t('replay.pause') : done ? t('replay.restart') : t('replay.play')}
         </button>
         <button type="button" className="btn ghost" onClick={toggleSound} aria-pressed={sound}>
           {sound ? <Volume2 aria-hidden size={18} /> : <VolumeX aria-hidden size={18} />} {t(sound ? 'sound.on' : 'sound.off')}
         </button>
-        <button type="button" className="btn ghost" onClick={() => go('survived')}>
+        <button type="button" className="btn ghost" onClick={finish}>
           {t('replay.finish')}
         </button>
       </div>
@@ -196,32 +318,60 @@ export function Replay() {
         </p>
       )}
       <section aria-labelledby="pack-h" className="card">
-        <h2 id="pack-h" className="h2">
-          {t('replay.packed', { done: critical.length - missing.length, total: critical.length })}
-        </h2>
-        {packed.length === 0 && <p className="muted">{t('replay.tap')}</p>}
+        <div className="pack-head">
+          <h2 id="pack-h" className="h2">
+            {t('replay.packed', { done: critical.length - missing.length, total: critical.length })}
+          </h2>
+          {Number.isFinite(settings.slots) && (
+            <output className={`bag${packed.length >= settings.slots ? ' full' : ''}`}>{t('bag.label', { used: packed.length, max: settings.slots })}</output>
+          )}
+        </div>
+        {bagMsg ? <p className="bag-msg">{t('bag.full')}</p> : packed.length === 0 && <p className="muted">{t('replay.tap')}</p>}
         <div className="pack-grid">
-          {items.map((k) => (
-            // The visible item name and quantity are the button's name; the linter cannot see runtime text. axe checks it in tests/e2e/a11y.spec.ts.
-            // oxlint-disable-next-line jsx-a11y/control-has-associated-label
-            <button
-              key={k.id}
-              type="button"
-              aria-pressed={packed.includes(k.id)}
-              className={`pack${packed.includes(k.id) ? ' on' : ''}${k.priority === 'critical' && !packed.includes(k.id) && (stage === 'terror' || stage === 'landfall') ? ' haunt' : ''}`}
-              onClick={() => pack(k.id)}
-            >
-              <KitIcon className="pack-icon" id={k.id} size={40} />
-              <span className="pack-text">
-                <span>{t(`kit.${k.id}` as Key)}</span>
-                <small>
-                  {k.quantity} {t(`unit.${k.unit}` as Key)}
-                </small>
-              </span>
-            </button>
-          ))}
+          {grid.map((g) =>
+            g.kind === 'decoy' ? (
+              // oxlint-disable-next-line jsx-a11y/control-has-associated-label
+              <button key={g.id} type="button" aria-pressed={packed.includes(g.id)} className={`pack decoy${packed.includes(g.id) ? ' on' : ''}`} onClick={() => pack(g.id)}>
+                <img className="pack-icon" src={img(`decoy-${g.id.replace(/_/g, '-')}.webp`)} alt="" width={40} height={40} loading="lazy" />
+                <span className="pack-text">
+                  <span>{t(`decoy.${g.id}` as Key)}</span>
+                </span>
+              </button>
+            ) : (
+              // The visible item name and quantity are the button's name; the linter cannot see runtime text. axe checks it in tests/e2e/a11y.spec.ts.
+              // oxlint-disable-next-line jsx-a11y/control-has-associated-label
+              <button
+                key={g.k.id}
+                type="button"
+                aria-pressed={packed.includes(g.k.id)}
+                className={`pack${packed.includes(g.k.id) ? ' on' : ''}${g.k.priority === 'critical' && !packed.includes(g.k.id) && (stage === 'terror' || stage === 'landfall') ? ' haunt' : ''}`}
+                onClick={() => pack(g.k.id)}
+              >
+                <KitIcon className="pack-icon" id={g.k.id} size={40} />
+                <span className="pack-text">
+                  <span>{t(`kit.${g.k.id}` as Key)}</span>
+                  <small>
+                    {g.k.quantity} {t(`unit.${g.k.unit}` as Key)}
+                    {settings.hints && g.k.priority === 'critical' ? ` · ${t('hint.must')}` : ''}
+                  </small>
+                </span>
+              </button>
+            ),
+          )}
         </div>
       </section>
+
+      {toast && (
+        <output className={`surprise ${toast.ok ? "good" : "bad"}`}>
+          <img src={img(`event-${toast.event.id.replace(/_/g, '-')}.webp`)} alt="" width={160} height={100} />
+          <div>
+            <strong>{t(`surprise.${toast.event.id}` as Key)}</strong>
+            <p>{t(`surprise.${toast.event.id}.${toast.ok ? 'ok' : 'bad'}` as Key)}</p>
+          </div>
+        </output>
+      )}
+
+      {openCard && <DecisionDialog key={openCard.hoursBefore} card={openCard} options={optionsFor(openCard)} onDone={closeCard} />}
     </main>
   )
 }

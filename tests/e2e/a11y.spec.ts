@@ -11,18 +11,20 @@ async function audit(page: Page, label: string) {
 
 async function fillQuestions(page: Page) {
   await page.getByRole('button', { name: 'Begin' }).click()
+  await page.getByRole('button', { name: 'Play: The Long Night' }).click()
   await page.getByRole('button', { name: 'Make my plan' }).click()
 }
 
 for (const calm of [false, true]) {
   test(`axe: every screen has no serious violations (calm=${calm})`, async ({ page }) => {
-    await page.goto('/?replaySeconds=6&intro=0')
-    if (calm) await page.getByRole('checkbox', { name: /Calm mode/ }).check()
+    await page.goto('/?replaySeconds=6&intro=0&cards=0')
+    if (calm) await page.getByRole('checkbox', { name: /Gentle mode/ }).check()
     await expect(page.getByRole('heading', { name: 'Duppy Storm' })).toBeVisible()
     await page.waitForTimeout(1500)
     await audit(page, 'start')
 
     await page.getByRole('button', { name: 'Begin' }).click()
+  await page.getByRole('button', { name: 'Play: The Long Night' }).click()
     await expect(page.getByRole('heading', { name: 'Your household' })).toBeVisible()
     await page.waitForTimeout(500)
     await audit(page, 'questions')
@@ -51,21 +53,23 @@ for (const calm of [false, true]) {
 }
 
 test('axe: Spanish, French and Dutch screens pass too', async ({ page }) => {
+  await page.goto("/?intro=0")
   for (const [code, begin] of [['es', 'Empezar'], ['fr', 'Commencer'], ['nl', 'Beginnen']] as const) {
-    await page.goto('/?intro=0')
+    // Home through the header (a reload returns to the last screen on purpose).
+    await page.locator(".brand").click()
     await page.getByRole('combobox', { name: /./ }).first().selectOption(code)
     await page.waitForTimeout(1500)
     await audit(page, `start (${code})`)
     await page.getByRole('button', { name: begin }).click()
     await page.waitForTimeout(500)
-    await audit(page, `questions (${code})`)
+    await audit(page, `games (${code})`)
   }
 })
 
-test('large text keeps the layout usable', async ({ page }) => {
+test('browser text zoom (150%) keeps the layout usable', async ({ page }) => {
   await page.goto('/?intro=0')
-  await page.getByRole('checkbox', { name: 'Large text' }).check()
-  await expect(page.locator('html')).toHaveAttribute('data-large', 'true')
+  // The same effect as a visitor raising the default font size in their browser.
+  await page.addStyleTag({ content: 'html { font-size: 150% !important; }' })
   await fillQuestions(page)
   await expect(page.getByRole('heading', { name: /The storm approaches/ })).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

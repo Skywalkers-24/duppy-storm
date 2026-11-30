@@ -1,6 +1,7 @@
 import { Download, Share2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { curvePath, downsample, xAt } from '../../core/curve'
+import { scoreRecord } from '../../core/game'
 import { STORMS } from '../../data/storms'
 import type { Key } from '../../i18n'
 import { useApp } from '../ctx'
@@ -69,7 +70,8 @@ const CW = 600
 const CH = 150
 
 export function Survived() {
-  const { t, go, plan, packed, stormId, resetPacked, history, packMarks, calm } = useApp()
+  const { t, go, plan, packed, stormId, resetPacked, history, packMarks, calm, run } = useApp()
+  const breakdown = run ? scoreRecord(run) : null
   const storm = STORMS.find((s) => s.id === stormId) ?? STORMS[0]
   const critical = plan.kit.filter((k) => k.priority === 'critical')
   const missing = critical.filter((k) => !packed.includes(k.id))
@@ -117,6 +119,61 @@ export function Survived() {
       <div className="side">
       <h1 className="title">{title}</h1>
       <p className="tagline">{score}</p>
+
+      {run && breakdown && (
+        <section className="card score-card" aria-labelledby="sc-h">
+          <h2 id="sc-h" className="h2">
+            {t('score.title', { score: breakdown.score })} · {t(`grade.${breakdown.grade}` as Key)}
+          </h2>
+          {run.newBest && <p className="best">{t('score.newBest')}</p>}
+          <dl className="breakdown">
+            <dt>{t('score.packing')}</dt>
+            <dd>{breakdown.packing} / 40</dd>
+            <dt>{t('score.steps')}</dt>
+            <dd>{breakdown.steps} / 30</dd>
+            <dt>{t('score.myths')}</dt>
+            <dd>{breakdown.myths} / 15</dd>
+            <dt>{t('score.events')}</dt>
+            <dd>{breakdown.events} / 15</dd>
+            {breakdown.decoys < 0 && (
+              <>
+                <dt>{t('score.decoys')}</dt>
+                <dd>{breakdown.decoys}</dd>
+              </>
+            )}
+          </dl>
+          {run.newBadges.length > 0 && (
+            <div className="new-badges">
+              <h3 className="h3">{t('badges.new')}</h3>
+              <ul className="badge-list">
+                {run.newBadges.map((b) => (
+                  <li key={b} className="earned">
+                    <img src={img(`badge-${b.replace(/_/g, '-')}.webp`)} alt="" width={56} height={56} />
+                    <span>{t(`badge.${b}` as Key)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {run.mythsPicked.length > 0 && (
+            <div className="lessons">
+              <h3 className="h3">{t('score.lessons')}</h3>
+              <ul className="list">
+                {[...new Set(run.mythsPicked)].map((m) => (
+                  <li key={m}>
+                    <strong>{t(`myth.${m}` as Key)}</strong>: {t(`myth.${m}.why` as Key)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {run.difficulty !== 'hard' && breakdown.grade === 'ready' && (
+            <button type="button" className="btn ghost small" onClick={() => go('games')}>
+              {t('score.tryHarder', { level: t(run.difficulty === 'easy' ? 'diff.normal' : 'diff.hard') })}
+            </button>
+          )}
+        </section>
+      )}
 
       {curve.length > 1 && (
         <section className="card" aria-labelledby="curve-h">
@@ -171,6 +228,9 @@ export function Survived() {
           }}
         >
           {t('survived.again')}
+        </button>
+        <button type="button" className="btn ghost" onClick={() => go('games')}>
+          {t('games.title')}
         </button>
       </div>
       </div>

@@ -19,7 +19,7 @@ test('intro plays first, tells the story and leads to the start screen', async (
 
 test('intro in calm mode shows the whole story and never flashes', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('checkbox', { name: /Calm mode/ }).check()
+  await page.getByRole('checkbox', { name: /Gentle mode/ }).check()
   await expect(page.locator('.intro-story p')).toHaveCount(4)
   const flashes: number[] = []
   for (let i = 0; i < 16; i++) {
@@ -42,5 +42,33 @@ test.describe('desktop', () => {
     expect(btn!.y + btn!.height).toBeLessThanOrEqual(720)
     await page.waitForTimeout(10000)
     await page.screenshot({ path: 'e2e-artifacts/desktop-0-intro.png' })
+  })
+})
+
+test('after the intro, a refresh keeps you on the screen you were on', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Enter quietly' }).click()
+  await page.getByRole('button', { name: 'Begin' }).click()
+  await page.getByRole('button', { name: 'Play: The Long Night' }).click()
+  await expect(page.getByRole('heading', { name: 'Your household' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Your household' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Enter if you dare' })).toHaveCount(0)
+  // The intro can still be watched again on purpose.
+  await page.locator('.brand').click()
+  await page.getByRole('button', { name: 'Watch the intro again' }).click()
+  await expect(page.getByRole('button', { name: 'Enter if you dare' })).toBeVisible()
+  await page.screenshot({ path: 'e2e-artifacts/0-intro-again.png' })
+})
+
+test.describe('desktop start screen', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 })
+  test('start is the night scene, with roomy dropdown arrows', async ({ page }) => {
+    await page.goto('/?intro=0')
+    await page.waitForTimeout(800)
+    await expect(page.locator('html')).toHaveAttribute('data-stage', 'terror')
+    const pad = await page.locator('header select').evaluate((el) => parseFloat(getComputedStyle(el).paddingRight))
+    expect(pad).toBeGreaterThanOrEqual(40)
+    await page.screenshot({ path: 'e2e-artifacts/desktop-start-night.png' })
   })
 })

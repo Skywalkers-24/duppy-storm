@@ -1,15 +1,12 @@
-# Source folders are bind-mounted; node_modules stays inside the image.
+# The whole project is bind-mounted (single-file mounts break when an editor replaces a file).
+# node_modules stays inside the container in its own volume.
 x-app: &app
   build: .
   image: duppy-storm:dev
   working_dir: /app
   volumes:
-    - ./src:/app/src
-    - ./public:/app/public
-    - ./tests:/app/tests
-    - ./scripts:/app/scripts
-    - ./index.html:/app/index.html
-    - ./vite.config.ts:/app/vite.config.ts
+    - .:/app
+    - /app/node_modules
 
 services:
   dev:

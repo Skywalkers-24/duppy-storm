@@ -22,9 +22,9 @@ export interface DifficultySettings {
 }
 
 export const DIFFICULTIES: Record<Difficulty, DifficultySettings> = {
-  easy: { seconds: 110, slots: Infinity, decoys: 0, mythsPerCard: 1, events: 1, hints: true },
-  normal: { seconds: 75, slots: 12, decoys: 3, mythsPerCard: 1, events: 2, hints: false },
-  hard: { seconds: 50, slots: 8, decoys: 6, mythsPerCard: 2, events: 3, hints: false },
+  easy: { seconds: 55, slots: 10, decoys: 3, mythsPerCard: 1, events: 1, hints: true },
+  normal: { seconds: 42, slots: 8, decoys: 6, mythsPerCard: 1, events: 2, hints: false },
+  hard: { seconds: 30, slots: 6, decoys: 6, mythsPerCard: 2, events: 3, hints: false },
 }
 
 /* ------------------------------------------------------------------ */
@@ -230,3 +230,13 @@ export function earnedBadges(r: RunRecord, stormsFinishedBefore: readonly string
 }
 
 export const bestKey = (stormId: string, difficulty: Difficulty) => `${stormId}:${difficulty}`
+
+/** What the results screen shows: the record plus what was new this time. */
+export interface RunResult extends RunRecord {
+  newBadges: Badge[]
+  newBest: boolean
+  /** Plan steps the player did not choose (or never reached). */
+  skippedSteps: string[]
+}
+
+export type GameId = 'night' | 'grab' | 'whispers'

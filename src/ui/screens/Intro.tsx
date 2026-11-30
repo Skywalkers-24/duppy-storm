@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Key } from '../../i18n'
 import { img, scene } from '../assets'
 import { Synth } from '../audio/synth'
-import { useApp } from '../ctx'
+import { INTRO_SEEN_KEY, useApp } from '../ctx'
 import { Lightning, RainCanvas } from '../effects/Effects'
 
 const STORY: Key[] = ['intro.story1', 'intro.story2', 'intro.story3', 'intro.story4']
@@ -36,7 +36,7 @@ export function Intro() {
 
   const enter = async (withSound: boolean) => {
     try {
-      sessionStorage.setItem('duppy.introSeen', '1')
+      localStorage.setItem(INTRO_SEEN_KEY, '1')
     } catch {
       /* private mode: the intro will show again next visit, which is fine */
     }

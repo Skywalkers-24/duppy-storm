@@ -9,7 +9,7 @@ interface InstallEvent extends Event {
 }
 
 export function Header() {
-  const { t, lang, calm, largeText, set, screen, go } = useApp()
+  const { t, lang, calm, set, screen, go } = useApp()
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null)
 
   useEffect(() => {
@@ -43,10 +43,6 @@ export function Header() {
         <label className="toggle">
           <input type="checkbox" checked={calm} title={t('calm.toggle')} aria-label={t('calm.toggle')} onChange={(e) => set({ calm: e.target.checked })} />
           <span>{t('calm.label')}</span>
-        </label>
-        <label className="toggle">
-          <input type="checkbox" checked={largeText} onChange={(e) => set({ largeText: e.target.checked })} />
-          <span>{t('a11y.largeText')}</span>
         </label>
         {installEvent && (
           <button

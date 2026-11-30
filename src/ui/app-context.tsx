@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { DEFAULT_PROFILE, generatePlan } from '../core/plan'
 import { EMPTY_CARD, type Stage } from '../core/types'
-import type { RunRecord } from '../core/game'
+import type { Badge, GameId, RunResult } from '../core/game'
 import { PLACES } from '../data/locations'
 import { STORMS } from '../data/storms'
 import { detectLang, translate } from '../i18n'
-import { Ctx, type AppCtx, type Persisted, type Screen } from './ctx'
+import { Ctx, INTRO_SEEN_KEY, type AppCtx, type Persisted, type Screen } from './ctx'
 import { applyTheme } from './themes'
 
 
@@ -24,7 +24,6 @@ function load(): Persisted {
     profile: DEFAULT_PROFILE,
     ticked: [],
     hasPlan: false,
-    largeText: false,
     card: EMPTY_CARD,
     difficulty: 'normal',
     best: {},
@@ -44,15 +43,26 @@ function load(): Persisted {
 
 
 
-/** The intro plays once per browser session. `?intro=0` skips it (tests, demos). */
+
+const SCREEN_KEY = 'duppy.screen'
+
+/**
+ * The intro plays until it has been entered once on this device. After that a refresh returns to the
+ * screen you were on (results fall back to the plan, because the game itself is not saved).
+ * `?intro=0` skips the intro (tests, demos).
+ */
 function firstScreen(): Screen {
   try {
-    if (new URLSearchParams(window.location.search).get('intro') === '0') return 'start'
-    if (sessionStorage.getItem('duppy.introSeen')) return 'start'
+    const skip = new URLSearchParams(window.location.search).get('intro') === '0'
+    if (!skip && !localStorage.getItem(INTRO_SEEN_KEY)) return 'intro'
+    const saved = sessionStorage.getItem(SCREEN_KEY) as Screen | null
+    const hasPlan = (JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Persisted>).hasPlan === true
+    if (saved === 'survived' || saved === 'plan') return hasPlan ? 'plan' : 'start'
+    if (saved === 'games' || saved === 'questions' || saved === 'replay' || saved === 'grab' || saved === 'whispers') return saved
   } catch {
-    /* storage blocked: show the intro */
+    /* storage blocked: start fresh */
   }
-  return 'intro'
+  return 'start'
 }
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Persisted>(load)
@@ -61,7 +71,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [packed, setPacked] = useState<string[]>([])
   const [history, setHistory] = useState<number[]>([])
   const [packMarks, setPackMarks] = useState<number[]>([])
-  const [run, setRun] = useState<RunRecord | null>(null)
+  const [run, setRun] = useState<RunResult | null>(null)
+  const [nextGame, setNextGame] = useState<GameId>('night')
 
   useEffect(() => {
     try {
@@ -71,13 +82,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [state])
 
-  const activeStage: Stage = screen === 'replay' ? stage : screen === 'intro' ? 'terror' : 'calm'
+  useEffect(() => {
+    try {
+      if (screen !== "intro") sessionStorage.setItem(SCREEN_KEY, screen)
+    } catch {
+      /* ignore */
+    }
+  }, [screen])
+
+  // Night from the first screen: the intro, start and household screens use the dark storm palette.
+  // The replay starts in the calm days before the storm and darkens; the plan and results are the morning after.
+  const activeStage: Stage = screen === "replay" ? stage : screen === "plan" || screen === "survived" ? "calm" : "terror"
   useEffect(() => {
     applyTheme(activeStage)
     document.documentElement.dataset.calm = state.calm ? 'true' : 'false'
     document.documentElement.lang = state.lang
-    document.documentElement.dataset.large = state.largeText ? 'true' : 'false'
-  }, [activeStage, state.calm, state.lang, state.largeText])
+  }, [activeStage, state.calm, state.lang])
 
   const set = useCallback((patch: Partial<Persisted>) => setState((s) => ({ ...s, ...patch })), [])
   const toggleTick = useCallback(
@@ -90,6 +110,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [],
   )
   const addPackMark = useCallback((p: number) => setPackMarks((m) => [...m, p]), [])
+  const saveResult = useCallback((bestKeyName: string, score: number, badges: Badge[] = [], stormDone?: string) => {
+    const isBest = score > (state.best[bestKeyName] ?? -1)
+    setState((s) => {
+      return {
+        ...s,
+        best: isBest ? { ...s.best, [bestKeyName]: score } : s.best,
+        badges: [...new Set([...s.badges, ...badges])],
+        stormsDone: stormDone && !s.stormsDone.includes(stormDone) ? [...s.stormsDone, stormDone] : s.stormsDone,
+      }
+    })
+    return isBest
+  }, [state.best])
   const resetPacked = useCallback(() => {
     setPacked([])
     setHistory([])
@@ -122,6 +154,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addPackMark,
     run,
     setRun,
+    nextGame,
+    setNextGame,
+    saveResult,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

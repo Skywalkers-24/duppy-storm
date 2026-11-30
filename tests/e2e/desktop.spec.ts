@@ -16,7 +16,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
     const shot = (name: string) => `e2e-artifacts/desktop-${vp.width}-${name}.png`
 
     test('every screen fits the window and uses the width', async ({ page }) => {
-      await page.goto('/?replaySeconds=8&intro=0')
+      await page.goto('/?replaySeconds=8&intro=0&cards=0')
       await page.waitForTimeout(800)
       await fitsWindow(page, 'start')
       const begin = await page.getByRole('button', { name: 'Begin' }).boundingBox()
@@ -26,6 +26,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
       await page.screenshot({ path: shot('1-start') })
 
       await page.getByRole('button', { name: 'Begin' }).click()
+  await page.getByRole('button', { name: 'Play: The Long Night' }).click()
       await fitsWindow(page, 'questions')
       await page.getByRole('button', { name: 'Make my plan' }).click()
       await expect(page.locator('svg.map')).toBeVisible()

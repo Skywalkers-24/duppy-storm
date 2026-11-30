@@ -34,9 +34,22 @@ export function Plan() {
 
   return (
     <main className="screen plan" id="main">
+      <header className="plan-head">
+        <h1 className="title">{t('plan.title')}</h1>
+        <p className="tagline">{t('plan.summary', { days: plan.horizonDays, people: plan.people })}</p>
+      <div className="row no-print">
+        <button type="button" className="btn primary" onClick={() => window.print()}>
+          <Printer aria-hidden size={18} /> {t('plan.print')}
+        </button>
+        <button type="button" className="btn ghost" onClick={() => go('replay')}>
+          {t('plan.replay')}
+        </button>
+        <button type="button" className="btn ghost" onClick={() => go('questions')}>
+          {t('plan.edit')}
+        </button>
+      </div>
+      </header>
       <div className="plan-col plan-col-1">
-      <h1 className="title">{t('plan.title')}</h1>
-      <p className="tagline">{t('plan.summary', { days: plan.horizonDays, people: plan.people })}</p>
       <section className="card ring-card" aria-labelledby="ring-h">
         <svg className="ring" viewBox="0 0 80 80" aria-hidden="true">
           <circle cx="40" cy="40" r="34" className="ring-bg" fill="none" />
@@ -147,17 +160,6 @@ export function Plan() {
         </ul>
       </section>
 
-      <div className="row no-print">
-        <button type="button" className="btn primary" onClick={() => window.print()}>
-          <Printer aria-hidden size={18} /> {t('plan.print')}
-        </button>
-        <button type="button" className="btn ghost" onClick={() => go('replay')}>
-          {t('plan.replay')}
-        </button>
-        <button type="button" className="btn ghost" onClick={() => go('questions')}>
-          {t('plan.edit')}
-        </button>
-      </div>
       </div>
     </main>
   )
