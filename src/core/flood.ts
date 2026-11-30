@@ -181,15 +181,27 @@ export interface FloodResult {
   steps: number
   helpedNeighbour: boolean
   score: number
+  parts: { shelter: number; supplies: number; neighbour: number }
 }
 
-/** 100 for the best route; minus 4 per extra step; plus 15 for checking on the neighbour and 8 per supply picked up (max 100). 0 if the water got you. */
+/** Points for each goal. Full marks means: reach the shelter, grab every supply, and check on the neighbour. */
+export const FLOOD_POINTS = { shelter: 50, supplies: 30, neighbour: 20 } as const
+
+/**
+ * Reaching the shelter is worth 50, supplies share 30, checking on the neighbour 20.
+ * Steps cost nothing: the rising water is the only clock, so detours are a gamble, not a penalty.
+ * When a map has no neighbour, those 20 points go to reaching the shelter. 0 if the water got you.
+ */
 export function scoreFlood(map: FloodMap, r: { reached: boolean; drowned: boolean; steps: number; helpedNeighbour: boolean; pickups?: number }): FloodResult {
-  if (!r.reached || r.drowned) return { ...r, score: 0 }
-  const extra = Math.max(0, r.steps - map.bestSteps)
-  const bonus = 8 * Math.max(0, Math.min(map.pickups.length, Math.floor(r.pickups ?? 0)))
-  const score = Math.max(10, Math.min(100, 100 - 4 * extra + (r.helpedNeighbour ? 15 : 0) + bonus))
-  return { ...r, score }
+  const none = { shelter: 0, supplies: 0, neighbour: 0 }
+  if (!r.reached || r.drowned) return { ...r, score: 0, parts: none }
+  const total = map.pickups.length
+  const got = Math.max(0, Math.min(total, Math.floor(r.pickups ?? 0)))
+  const shelter = FLOOD_POINTS.shelter + (map.neighbour ? 0 : FLOOD_POINTS.neighbour)
+  const supplies = total === 0 ? FLOOD_POINTS.supplies : Math.round((FLOOD_POINTS.supplies * got) / total)
+  const neighbour = map.neighbour && r.helpedNeighbour ? FLOOD_POINTS.neighbour : 0
+  const parts = { shelter, supplies, neighbour }
+  return { ...r, score: shelter + supplies + neighbour, parts }
 }
 
 /**

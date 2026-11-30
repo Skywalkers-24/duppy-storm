@@ -105,9 +105,15 @@ describe('Flood Run map and tap-to-walk', () => {
     }), { numRuns: 60 })
   })
 
-  it('each supply picked up adds 8 points (up to 100)', () => {
-    const m = buildFloodMap('normal', rng(5))
-    const base = scoreFlood(m, { reached: true, drowned: false, steps: m.bestSteps + 6, helpedNeighbour: false }).score
-    expect(scoreFlood(m, { reached: true, drowned: false, steps: m.bestSteps + 6, helpedNeighbour: false, pickups: 1 }).score).toBe(Math.min(100, base + 8))
+  it('the score only goes up with supplies and the neighbour, and getting everything is always 100', () => {
+    fc.assert(
+      fc.property(diff, fc.integer(), (d, seed) => {
+        const m = buildFloodMap(d, rng(seed))
+        const sc = (p: number, h: boolean) => scoreFlood(m, { reached: true, drowned: false, steps: 99, helpedNeighbour: h, pickups: p }).score
+        for (let p = 0; p < m.pickups.length; p++) if (sc(p + 1, false) < sc(p, false)) return false
+        return sc(m.pickups.length, true) === 100 && sc(0, true) >= sc(0, false)
+      }),
+      { numRuns: 60 },
+    )
   })
 })

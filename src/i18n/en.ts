@@ -15,7 +15,7 @@ export const en = {
   'flood.how1': 'Tap any dry street to walk there, or use the arrow keys or buttons.',
   'flood.how2': 'Water comes in from the sea. Darker low roads flood first.',
   'flood.how3': 'Never step into water. Turn around and find another way.',
-  'flood.how4': 'Reach the shelter in few steps. Grab supplies and knock on the neighbour’s door for a bonus.',
+  'flood.how4': 'Full marks: reach the shelter, grab every supply and knock on the neighbour’s door. Steps do not cost points; the water is your only clock.',
   'games.bag': "Duppy's Bag",
   'games.bag.d': 'Only so much fits in a go-bag. Pack the shapes before the storm hits and choose what really matters.',
   'games.flood': 'Flood Run',
@@ -404,6 +404,9 @@ export const en = {
   'flood.pickupKey': 'Supplies to grab',
   'flood.hazardKey': 'Power line or tree: blocked',
   'bag.closed': 'Too late: the storm is overhead. Stay inside with what you have.',
+  'flood.scoreShelter': 'Reached the shelter',
+  'flood.scoreSupplies': 'Supplies ({got} of {total})',
+  'flood.scoreNeighbour': 'Checked on the neighbour',
 } as const
 
 export type Dict = Record<keyof typeof en, string>

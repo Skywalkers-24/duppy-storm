@@ -89,9 +89,10 @@ describe('Flood Run (properties)', () => {
   it('score: 0 if the water got you; best route 100; extra steps cost; helping the neighbour adds back', () => {
     const m = buildFloodMap('normal', rng(9))
     expect(scoreFlood(m, { reached: false, drowned: true, steps: 3, helpedNeighbour: false }).score).toBe(0)
-    expect(scoreFlood(m, { reached: true, drowned: false, steps: m.bestSteps, helpedNeighbour: false }).score).toBe(100)
-    const slow = scoreFlood(m, { reached: true, drowned: false, steps: m.bestSteps + 5, helpedNeighbour: false }).score
-    expect(slow).toBe(80)
-    expect(scoreFlood(m, { reached: true, drowned: false, steps: m.bestSteps + 5, helpedNeighbour: true }).score).toBe(95)
+    const all = m.pickups.length
+    // Full marks: shelter, every supply, and the neighbour (if there is one). Extra steps cost nothing.
+    expect(scoreFlood(m, { reached: true, drowned: false, steps: m.bestSteps + 30, helpedNeighbour: true, pickups: all }).score).toBe(100)
+    expect(scoreFlood(m, { reached: true, drowned: false, steps: m.bestSteps, helpedNeighbour: false, pickups: 0 }).score).toBe(m.neighbour ? 50 : 70)
+    expect(scoreFlood(m, { reached: true, drowned: false, steps: m.bestSteps, helpedNeighbour: false }).score).toBe(scoreFlood(m, { reached: true, drowned: false, steps: m.bestSteps + 40, helpedNeighbour: false }).score)
   })
 })

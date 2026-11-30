@@ -17,7 +17,7 @@ export const es: Dict = {
   'flood.how1': 'Toca cualquier calle seca para ir allí, o usa las flechas o los botones.',
   'flood.how2': 'El agua entra desde el mar. Las calles bajas, más oscuras, se inundan primero.',
   'flood.how3': 'Nunca pises el agua. Da la vuelta y busca otro camino.',
-  'flood.how4': 'Llega al refugio en pocos pasos. Recoge suministros y llama a la puerta del vecino para ganar más.',
+  'flood.how4': 'Nota máxima: llega al refugio, recoge todos los suministros y llama a la puerta de la vecina. Los pasos no restan; el agua es tu único reloj.',
   'games.bag': 'La bolsa del duppy',
   'games.bag.d': 'En una mochila de emergencia cabe poco. Encaja las formas antes de que llegue la tormenta y elige lo que de verdad importa.',
   'games.flood': 'Huida de la inundación',
@@ -406,4 +406,7 @@ export const es: Dict = {
   'flood.pickupKey': 'Suministros para recoger',
   'flood.hazardKey': 'Cable o árbol: bloqueado',
   'bag.closed': 'Demasiado tarde: la tormenta está encima. Quédate dentro con lo que tienes.',
+  'flood.scoreShelter': 'Llegaste al refugio',
+  'flood.scoreSupplies': 'Suministros ({got} de {total})',
+  'flood.scoreNeighbour': 'Ayudaste a la vecina',
 }

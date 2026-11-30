@@ -17,7 +17,7 @@ export const nl: Dict = {
   'flood.how1': 'Tik op een droge straat om erheen te lopen, of gebruik de pijltjes of knoppen.',
   'flood.how2': 'Het water komt uit zee. Donkere, lage wegen lopen eerst onder.',
   'flood.how3': 'Stap nooit in het water. Keer om en zoek een andere weg.',
-  'flood.how4': 'Bereik de schuilplaats in weinig stappen. Pak spullen op en klop bij de buurvrouw aan voor een bonus.',
+  'flood.how4': 'Volle punten: bereik de schuilplaats, pak alle spullen en klop bij de buurvrouw aan. Stappen kosten niets; het water is je enige klok.',
   'games.bag': 'De tas van de duppy',
   'games.bag.d': 'Er past maar weinig in een noodtas. Pak de vormen in voordat de storm komt en kies wat echt telt.',
   'games.flood': 'Vlucht voor het water',
@@ -406,4 +406,7 @@ export const nl: Dict = {
   'flood.pickupKey': 'Spullen om te pakken',
   'flood.hazardKey': 'Kabel of boom: geblokkeerd',
   'bag.closed': 'Te laat: de storm is boven je. Blijf binnen met wat je hebt.',
+  'flood.scoreShelter': 'Schuilplaats bereikt',
+  'flood.scoreSupplies': 'Voorraad ({got} van {total})',
+  'flood.scoreNeighbour': 'Buurvrouw geholpen',
 }

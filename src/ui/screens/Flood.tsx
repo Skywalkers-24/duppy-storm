@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FLOOD_SETTINGS, PICKUP_EMOJI, buildFloodMap, depthCm, isFlooded, pathTo, risingSoon, scoreFlood, walkable, type PickupId } from '../../core/flood'
+import { FLOOD_POINTS, FLOOD_SETTINGS, PICKUP_EMOJI, buildFloodMap, depthCm, isFlooded, pathTo, risingSoon, scoreFlood, walkable, type PickupId } from '../../core/flood'
 import { FloodTile } from '../components/FloodTile'
 import { rng } from '../../core/game'
 import type { Key } from '../../i18n'
@@ -14,11 +14,8 @@ import { Lightning, RainCanvas } from '../effects/Effects'
 type Phase = 'ready' | 'running' | 'done'
 type End = 'won' | 'drowned' | 'caught'
 
-/**
- * Walking pace: about two steps per flood tick. Wading a flooded village with a family is slow,
- * and without a pace you could outrun any water by tapping fast.
- */
-const PACE = 0.45
+/** How long one tap-to-walk step takes. */
+const WALK_MS = 170
 
 /**
  * Flood Run. The village is a grid; water spreads from the sea, low roads first.
@@ -44,8 +41,7 @@ export function Flood() {
   const [trail, setTrail] = useState<[number, number][]>([])
   const synth = useRef(new Synth())
   const queue = useRef<[number, number][]>([])
-  const stepMs = Math.round(tickMs * PACE)
-  const lastStep = useRef(0)
+
   const n = map.size
 
   const stop = useCallback(
@@ -86,9 +82,6 @@ export function Flood() {
   const move = useCallback(
     (dx: number, dy: number) => {
       if (phase !== 'running') return false
-      // One step at a time, at walking pace (small slack for timer jitter).
-      const now = performance.now()
-      if (now - lastStep.current < stepMs - 40) return false
       const [x, y] = pos
       const nx = x + dx
       const ny = y + dy
@@ -100,7 +93,6 @@ export function Flood() {
         return false
       }
       if (!walkable(tile) && tile !== 'sea') return false
-      lastStep.current = now
       const s = steps + 1
       playUi('step')
       setSteps(s)
@@ -131,7 +123,7 @@ export function Flood() {
       }
       return true
     },
-    [phase, pos, n, map, steps, tick, helped, got, calm, stop, stepMs],
+    [phase, pos, n, map, steps, tick, helped, got, calm, stop],
   )
 
   // Tap-to-walk: one step every WALK_MS. It never walks you into water: it stops and warns instead.
@@ -154,12 +146,15 @@ export function Flood() {
         playUi('error')
         return
       }
-      if (!moveRef.current(next[0] - x, next[1] - y)) return
       queue.current = queue.current.slice(1)
+      if (!moveRef.current(next[0] - x, next[1] - y)) {
+        queue.current = []
+        setTrail([])
+      }
       setTrail(queue.current)
-    }, stepMs)
+    }, WALK_MS)
     return () => window.clearInterval(id)
-  }, [phase, map, stepMs])
+  }, [phase, map])
 
   const walkTo = (x: number, y: number) => {
     if (phase !== 'running') return
@@ -346,8 +341,20 @@ export function Flood() {
                 {result.score > prevBest && result.score > 0 && <p className="best">{t('score.newBest')}</p>}
                 <p>{end === 'won' ? t('flood.won') : end === 'drowned' ? t('flood.drowned') : t('flood.caught')}</p>
                 {end !== 'won' && <p className="lesson">{t('flood.lesson')}</p>}
-                {got.length > 0 && <p>{t('flood.gotSupplies', { n: got.length })}</p>}
-                {helped && <p>{t('flood.neighbour')}</p>}
+                {result.reached && (
+                  <dl className="breakdown">
+                    <dt>{t('flood.scoreShelter')}</dt>
+                    <dd>{result.parts.shelter} / {FLOOD_POINTS.shelter}</dd>
+                    <dt>{t('flood.scoreSupplies', { got: got.length, total: map.pickups.length })}</dt>
+                    <dd>{result.parts.supplies} / {FLOOD_POINTS.supplies}</dd>
+                    {map.neighbour && (
+                      <>
+                        <dt>{t('flood.scoreNeighbour')}</dt>
+                        <dd>{result.parts.neighbour} / {FLOOD_POINTS.neighbour}</dd>
+                      </>
+                    )}
+                  </dl>
+                )}
                 <div className="row">
                   <button type="button" className="btn primary" onClick={() => void start()}>
                     {t('flood.again')}

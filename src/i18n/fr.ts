@@ -17,7 +17,7 @@ export const fr: Dict = {
   'flood.how1': 'Touchez une rue sèche pour y aller, ou utilisez les flèches ou les boutons.',
   'flood.how2': 'L’eau arrive de la mer. Les rues basses, plus sombres, sont inondées en premier.',
   'flood.how3': 'Ne marchez jamais dans l’eau. Faites demi-tour et cherchez un autre chemin.',
-  'flood.how4': 'Atteignez le refuge en peu de pas. Ramassez des provisions et frappez chez le voisin pour un bonus.',
+  'flood.how4': 'Note maximale : atteignez le refuge, ramassez toutes les provisions et frappez chez la voisine. Les pas ne coûtent rien ; l’eau est votre seule horloge.',
   'games.bag': 'Le sac du duppy',
   'games.bag.d': 'Un sac d’urgence ne contient pas grand-chose. Rangez les formes avant la tempête et choisissez ce qui compte vraiment.',
   'games.flood': 'Fuite de l’inondation',
@@ -406,4 +406,7 @@ export const fr: Dict = {
   'flood.pickupKey': 'Provisions à ramasser',
   'flood.hazardKey': 'Ligne ou arbre : bloqué',
   'bag.closed': 'Trop tard : la tempête est sur vous. Restez à l’intérieur avec ce que vous avez.',
+  'flood.scoreShelter': 'Refuge atteint',
+  'flood.scoreSupplies': 'Provisions ({got} sur {total})',
+  'flood.scoreNeighbour': 'Voisine prévenue',
 }
