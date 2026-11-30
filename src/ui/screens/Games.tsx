@@ -6,8 +6,8 @@ import { useApp } from '../ctx'
 
 const GAMES: { id: GameId; art: string; minutes: number }[] = [
   { id: 'night', art: 'intro-2-arrival-960.webp', minutes: 2 },
-  { id: 'grab', art: 'event-power-out.webp', minutes: 1 },
-  { id: 'whispers', art: 'intro-3-knock-960.webp', minutes: 2 },
+  { id: 'bag', art: 'found-the-gaps.webp', minutes: 2 },
+  { id: 'flood', art: 'intro-1-warning-960.webp', minutes: 2 },
 ]
 const LEVELS: Difficulty[] = ['easy', 'normal', 'hard']
 
@@ -19,10 +19,10 @@ export function Games() {
 
   const play = (g: GameId) => {
     resetPacked()
-    if (g === 'whispers') return go('whispers')
+    if (g === 'flood') return go('flood')
     setNextGame(g)
-    // The Long Night always asks about the household; Midnight Grab reuses it when there is one.
-    go(g === 'grab' && hasPlan ? 'grab' : 'questions')
+    // The Long Night always asks about the household; the bag reuses it when there is one.
+    go(g === 'bag' && hasPlan ? 'bag' : 'questions')
   }
 
   return (

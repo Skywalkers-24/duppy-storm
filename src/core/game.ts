@@ -239,4 +239,4 @@ export interface RunResult extends RunRecord {
   skippedSteps: string[]
 }
 
-export type GameId = 'night' | 'grab' | 'whispers'
+export type GameId = 'night' | 'bag' | 'flood'

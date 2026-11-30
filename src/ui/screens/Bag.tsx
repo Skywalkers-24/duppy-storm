@@ -1,0 +1,266 @@
+import { RotateCw } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { BAG_SETTINGS, bagItems, canPlace, scoreBag, sizeOf, type BagItem, type Placement } from '../../core/bag'
+import { rng } from '../../core/game'
+import type { Key } from '../../i18n'
+import { img } from '../assets'
+import { Synth } from '../audio/synth'
+import { KitIcon } from '../components/KitIcon'
+import { useApp } from '../ctx'
+import { RainCanvas } from '../effects/Effects'
+
+type Phase = 'ready' | 'packing' | 'done'
+
+function ItemIcon({ item, size }: { item: BagItem; size: number }) {
+  return item.kind === 'decoy' ? (
+    <img src={img(`decoy-${item.id.replace(/_/g, '-')}.webp`)} alt="" width={size} height={size} />
+  ) : (
+    <KitIcon id={item.id} size={size} />
+  )
+}
+
+/** Shape preview: the item's footprint as little squares. */
+function Shape({ w, h }: { w: number; h: number }) {
+  return (
+    <span className="shape" style={{ gridTemplateColumns: `repeat(${w}, 8px)` }} aria-hidden="true">
+      {Array.from({ length: w * h }, (_, i) => (
+        <i key={i} />
+      ))}
+    </span>
+  )
+}
+
+/**
+ * Duppy's Bag: a packing puzzle. Tap an item, then a space in the bag (works with touch, mouse and keyboard).
+ * R or the Rotate button turns the item. The storm timer is off in gentle mode.
+ */
+export function Bag() {
+  const { t, go, plan, difficulty, calm, saveResult, best } = useApp()
+  const { cols, rows, seconds } = BAG_SETTINGS[difficulty]
+  const [seed, setSeed] = useState(() => Date.now() >>> 0)
+  const items = useMemo(() => bagItems(plan, difficulty, rng(seed)), [plan, difficulty, seed])
+  const [placed, setPlaced] = useState<Placement[]>([])
+  const [selected, setSelected] = useState<string | null>(null)
+  const [rotated, setRotated] = useState(false)
+  const [hover, setHover] = useState<[number, number] | null>(null)
+  const [phase, setPhase] = useState<Phase>('ready')
+  const [left, setLeft] = useState(seconds)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [prevBest, setPrevBest] = useState(-1)
+  const synth = useRef(new Synth())
+  const timed = !calm
+
+  const sel = items.find((i) => i.id === selected) ?? null
+  const result = scoreBag(items, placed, cols, rows)
+  const name = (i: BagItem) => t((i.kind === 'decoy' ? `decoy.${i.id}` : `kit.${i.id}`) as Key)
+
+  useEffect(() => {
+    if (phase !== 'packing' || !timed) return
+    if (left <= 0) {
+      finish()
+      return
+    }
+    const id = window.setTimeout(() => setLeft((s) => s - 1), 1000)
+    return () => window.clearTimeout(id)
+    // finish reads the latest state when it runs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, left, timed])
+
+  useEffect(() => {
+    if (phase !== 'packing') return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'r' || e.key === 'R') setRotated((r) => !r)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [phase])
+
+  // The storm gets louder as time runs out.
+  useEffect(() => {
+    if (phase === 'packing' && timed) synth.current.update(Math.round(80 * (1 - left / seconds)), false)
+  }, [phase, left, seconds, timed])
+  useEffect(() => () => synth.current.stop(), [])
+
+  const start = async () => {
+    setSeed((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)
+    setPlaced([])
+    setSelected(null)
+    setRotated(false)
+    setLeft(seconds)
+    setMsg(null)
+    setPrevBest(best[`bag:${difficulty}`] ?? -1)
+    setPhase('packing')
+    if (timed) await synth.current.start()
+  }
+
+  function finish() {
+    setPhase('done')
+    synth.current.stop()
+    saveResult(`bag:${difficulty}`, scoreBag(items, placed, cols, rows).score)
+  }
+
+  const tryPlace = (x: number, y: number) => {
+    if (!sel) return setMsg(t('bag.pick'))
+    if (canPlace(items, placed, cols, rows, sel.id, x, y, rotated)) {
+      setPlaced((p) => [...p, { id: sel.id, x, y, rotated }])
+      setSelected(null)
+      setRotated(false)
+      setMsg(null)
+    } else setMsg(t('bag.noFit'))
+  }
+
+  const ghost = sel && hover ? { ...sizeOf(sel, rotated), x: hover[0], y: hover[1], ok: canPlace(items, placed, cols, rows, sel.id, hover[0], hover[1], rotated) } : null
+  const tray = items.filter((i) => !placed.some((p) => p.id === i.id))
+  const pct = Math.round((100 * result.cellsUsed) / result.cellsTotal)
+
+  return (
+    <main className="screen bag-screen" id="main">
+      <RainCanvas dread={phase === 'packing' && timed ? 20 + Math.round(50 * (1 - left / seconds)) : 15} calm={calm} />
+      <div className="game-top">
+        <h1 className="q-title">{t('bag.title')}</h1>
+        {phase === 'packing' && (
+          <p className="game-hud">
+            {timed && <output>{t('bag.left', { s: left })}</output>}
+            <span>{t('bag.cells', { used: result.cellsUsed, total: result.cellsTotal })}</span>
+          </p>
+        )}
+      </div>
+      {phase === 'packing' && timed && (
+        <div className="timer-bar candle" aria-hidden="true">
+          <div style={{ width: `${(100 * left) / seconds}%` }} />
+        </div>
+      )}
+
+      {phase === 'ready' && (
+        <section className="card game-intro">
+          <img src={img('found-the-gaps.webp')} alt="" width={960} height={640} />
+          <p>{t('bag.hint')}</p>
+          <button type="button" className="btn primary big" onClick={() => void start()}>
+            {t('bag.start')}
+          </button>
+        </section>
+      )}
+
+      {phase === 'packing' && (
+        <div className="bag-layout">
+          <section className="card bag-tray" aria-labelledby="tray-h">
+            <h2 id="tray-h" className="h2">
+              {t('bag.tray')}
+            </h2>
+            <div className="tray-grid">
+              {tray.map((i) => (
+                <button
+                  key={i.id}
+                  type="button"
+                  className={`tray-item${selected === i.id ? ' on' : ''}${i.kind === 'decoy' ? ' decoy' : ''}`}
+                  aria-pressed={selected === i.id}
+                  onClick={() => {
+                    setSelected(selected === i.id ? null : i.id)
+                    setRotated(false)
+                    setMsg(null)
+                  }}
+                >
+                  <ItemIcon item={i} size={36} />
+                  <span>{name(i)}</span>
+                  <Shape {...sizeOf(i, selected === i.id && rotated)} />
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="bag-side" aria-labelledby="bag-h">
+            <h2 id="bag-h" className="sr-only">
+              {t('bag.grid')}
+            </h2>
+            <div className="bag-tools">
+              <output className="bag-status">{msg ?? (sel ? t('bag.selected', { item: name(sel) }) : t('bag.pick'))}</output>
+              <button type="button" className="btn ghost" onClick={() => setRotated((r) => !r)} disabled={!sel}>
+                <RotateCw aria-hidden size={18} /> {t('bag.rotate')}
+              </button>
+            </div>
+            <div className="bag-grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)`, aspectRatio: `${cols} / ${rows}` }} onPointerLeave={() => setHover(null)}>
+              {Array.from({ length: rows * cols }, (_, k) => {
+                const x = k % cols
+                const y = Math.floor(k / cols)
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    className="bag-cell"
+                    style={{ gridColumn: x + 1, gridRow: y + 1 }}
+                    aria-label={t('bag.space', { x: x + 1, y: y + 1 })}
+                    onPointerEnter={() => setHover([x, y])}
+                    onFocus={() => setHover([x, y])}
+                    onClick={() => tryPlace(x, y)}
+                  />
+                )
+              })}
+              {ghost && (
+                <div className={`bag-ghost ${ghost.ok ? 'ok' : 'bad'}`} style={{ gridColumn: `${ghost.x + 1} / span ${ghost.w}`, gridRow: `${ghost.y + 1} / span ${ghost.h}` }} aria-hidden="true" />
+              )}
+              {placed.map((p) => {
+                const i = items.find((x) => x.id === p.id) as BagItem
+                const s = sizeOf(i, p.rotated)
+                return (
+                  <motion.button
+                    key={p.id}
+                    type="button"
+                    className={`bag-placed${i.kind === 'decoy' ? ' decoy' : ''}`}
+                    style={{ gridColumn: `${p.x + 1} / span ${s.w}`, gridRow: `${p.y + 1} / span ${s.h}` }}
+                    initial={{ scale: 0.7, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ duration: 0.18 }}
+                    aria-label={t('bag.remove', { item: name(i) })}
+                    onClick={() => setPlaced((xs) => xs.filter((x) => x.id !== p.id))}
+                  >
+                    <ItemIcon item={i} size={40} />
+                    <span>{name(i)}</span>
+                  </motion.button>
+                )
+              })}
+            </div>
+            <div className="bag-fill" aria-hidden="true">
+              <div style={{ width: `${pct}%` }} />
+            </div>
+            <button type="button" className="btn primary big" onClick={finish}>
+              {t('bag.zip')}
+            </button>
+          </section>
+        </div>
+      )}
+
+      {phase === 'done' && (
+        <section className="card game-result" aria-labelledby="br-h">
+          <h2 id="br-h" className="title">
+            {t('score.title', { score: result.score })}
+          </h2>
+          {result.score > prevBest && <p className="best">{t('score.newBest')}</p>}
+          <p>{t('bag.result', { crit: result.criticalPacked, critTotal: result.criticalTotal })}</p>
+          {result.decoysPacked > 0 && <p className="muted">{t('bag.decoys', { n: result.decoysPacked })}</p>}
+          {result.missingCritical.length > 0 && (
+            <>
+              <h3 className="h3">{t('bag.missing')}</h3>
+              <ul className="list">
+                {result.missingCritical.map((id) => (
+                  <li key={id}>{t(`kit.${id}` as Key)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="row">
+            <button type="button" className="btn primary" onClick={() => void start()}>
+              {t('bag.again')}
+            </button>
+            <button type="button" className="btn ghost" onClick={() => go('plan')}>
+              {t('survived.plan')}
+            </button>
+            <button type="button" className="btn ghost" onClick={() => go('games')}>
+              {t('games.title')}
+            </button>
+          </div>
+        </section>
+      )}
+    </main>
+  )
+}

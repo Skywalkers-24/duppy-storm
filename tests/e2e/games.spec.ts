@@ -36,25 +36,46 @@ test('the bag limit stops you packing more than it holds', async ({ page }) => {
   await expect(page.getByText('Your bag is full', { exact: false })).toBeVisible()
 })
 
-test('Midnight Grab and Duppy Whispers both play to a score', async ({ page }) => {
+
+test("Duppy's Bag: place, rotate, remove and zip to a score", async ({ page }) => {
   await page.goto('/?intro=0')
   await page.getByRole('button', { name: 'Begin' }).click()
-  await page.getByRole('radio', { name: /Easy/ }).check({ force: true })
-  await page.getByRole('button', { name: 'Play: Duppy Whispers' }).click()
-  await page.getByRole('button', { name: 'Open the window' }).click()
-  for (let i = 0; i < 8; i++) {
-    const trap = page.getByRole('button', { name: 'Trap' })
-    if (!(await trap.isVisible().catch(() => false))) break
-    await trap.click()
-    await page.getByRole('button', { name: 'Next whisper' }).click()
-  }
-  await expect(page.getByRole('heading', { name: /Storm score \d+ of 100/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Choose your nightmare' }).click()
-  await page.getByRole('button', { name: 'Play: Midnight Grab' }).click()
+  await page.getByRole('button', { name: "Play: Duppy's Bag" }).click()
   await page.getByRole('button', { name: 'Skip: typical family' }).click()
-  await page.getByRole('button', { name: 'Turn off the lights' }).click()
-  await expect(page.locator('.door-item').first()).toBeVisible({ timeout: 5000 })
-  await page.locator('.door-item').first().click()
-  await page.screenshot({ path: 'e2e-artifacts/games-grab.png' })
-  await expect(page.getByRole('heading', { name: /Storm score \d+ of 100/ })).toBeVisible({ timeout: 50_000 })
+  await page.getByRole('button', { name: 'Start packing' }).click()
+  await expect(page.getByText('0 of 16 spaces used')).toBeVisible()
+  // Water is 2 x 2: it fits at the top left.
+  await page.getByRole('button', { name: /^Drinking water/ }).click()
+  await page.getByRole('button', { name: 'Space 1, 1', exact: true }).click()
+  await expect(page.getByText('4 of 16 spaces used')).toBeVisible()
+  // Flashlights are 1 x 2; rotated they are 2 x 1 and fit beside the water.
+  await page.getByRole('button', { name: /^Flashlights/ }).click()
+  await page.getByRole('button', { name: 'Rotate' }).click()
+  await page.getByRole('button', { name: 'Space 3, 1', exact: true }).click()
+  await expect(page.getByText('6 of 16 spaces used')).toBeVisible()
+  // Blankets are 2 x 2: at the right edge they stick out of the bag.
+  await page.getByRole("button", { name: /^Blankets/ }).click()
+  await page.getByRole("button", { name: "Space 4, 3", exact: true }).click()
+  await expect(page.getByText('It does not fit there', { exact: false })).toBeVisible()
+  await page.screenshot({ path: 'e2e-artifacts/games-bag.png' })
+  // Take the water out again.
+  await page.getByRole('button', { name: 'Take out: Drinking water' }).click()
+  await expect(page.getByText('2 of 16 spaces used')).toBeVisible()
+  await page.getByRole('button', { name: 'Zip the bag' }).click()
+  await expect(page.getByRole('heading', { name: /Storm score \d+ of 100/ })).toBeVisible()
+  await expect(page.getByText('Left behind')).toBeVisible()
+})
+
+test('Flood Run: move with the keys; the water ends the run if you stand still', async ({ page }) => {
+  await page.goto('/?intro=0')
+  await page.getByRole('button', { name: 'Begin' }).click()
+  await page.getByRole('radio', { name: /Duppy/ }).check({ force: true })
+  await page.getByRole('button', { name: 'Play: Flood Run' }).click()
+  await page.getByRole('button', { name: 'Leave the house' }).click()
+  await expect(page.getByText('Steps: 0')).toBeVisible()
+  for (const k of ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowUp']) await page.keyboard.press(k)
+  const steps = Number((await page.locator('.game-hud output').innerText()).replace(/\D/g, ''))
+  expect(steps).toBeGreaterThan(0)
+  await page.screenshot({ path: 'e2e-artifacts/games-flood.png' })
+  await expect(page.getByRole('heading', { name: /Storm score \d+ of 100/ })).toBeVisible({ timeout: 80_000 })
 })

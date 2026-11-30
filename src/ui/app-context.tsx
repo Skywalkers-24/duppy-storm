@@ -60,7 +60,7 @@ function firstScreen(): Screen {
     const saved = sessionStorage.getItem(SCREEN_KEY) as Screen | null
     const hasPlan = (JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Persisted>).hasPlan === true
     if (saved === 'survived' || saved === 'plan') return hasPlan ? 'plan' : 'start'
-    if (saved === 'games' || saved === 'questions' || saved === 'replay' || saved === 'grab' || saved === 'whispers') return saved
+    if (saved === 'games' || saved === 'questions' || saved === 'replay' || saved === 'bag' || saved === 'flood') return saved
   } catch {
     /* storage blocked: start fresh */
   }

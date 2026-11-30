@@ -55,3 +55,16 @@ test.describe('desktop', () => {
     await page.screenshot({ path: 'e2e-artifacts/desktop-start.png' })
   })
 })
+
+test('every tap makes a small spooky sound, and gentle mode keeps it silent', async ({ page }) => {
+  await page.goto('/?intro=0')
+  const count = () => page.evaluate(() => Number(document.documentElement.dataset.uiSounds ?? 0))
+  await page.getByRole('button', { name: 'Begin' }).click()
+  await page.getByRole('radio', { name: /Easy/ }).check({ force: true })
+  expect(await count()).toBeGreaterThanOrEqual(2)
+  await page.getByRole('checkbox', { name: /Gentle mode/ }).check()
+  const before = await count()
+  await page.getByRole('radio', { name: /Normal/ }).check({ force: true })
+  await page.locator('.brand').click()
+  expect(await count()).toBe(before)
+})

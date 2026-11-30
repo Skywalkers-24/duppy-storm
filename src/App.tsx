@@ -1,11 +1,13 @@
 import { MotionConfig, motion } from 'motion/react'
+import { useEffect } from 'react'
+import { playUi, soundFor } from './ui/audio/ui-sound'
 import { AppProvider } from './ui/app-context'
 import { useApp } from './ui/ctx'
 import { Header } from "./ui/components/Header"
 import { Games } from './ui/screens/Games'
-import { Grab } from './ui/screens/Grab'
+import { Bag } from './ui/screens/Bag'
+import { Flood } from './ui/screens/Flood'
 import { Intro } from './ui/screens/Intro'
-import { Whispers } from './ui/screens/Whispers'
 import { Plan } from './ui/screens/Plan'
 import { Questionnaire } from './ui/screens/Questionnaire'
 import { Replay } from './ui/screens/Replay'
@@ -21,10 +23,10 @@ function Current() {
       return <Start />
     case 'games':
       return <Games />
-    case 'grab':
-      return <Grab />
-    case 'whispers':
-      return <Whispers />
+    case 'bag':
+      return <Bag />
+    case 'flood':
+      return <Flood />
     case 'questions':
       return <Questionnaire />
     case 'replay':
@@ -38,6 +40,16 @@ function Current() {
 
 function Screens() {
   const { screen, t, calm } = useApp()
+  // A small spooky sound on every tap (off in gentle mode). Clicks include Enter and Space on buttons.
+  useEffect(() => {
+    if (calm) return
+    const onClick = (e: MouseEvent) => {
+      const s = soundFor(e.target)
+      if (s) playUi(s)
+    }
+    document.addEventListener("click", onClick, true)
+    return () => document.removeEventListener("click", onClick, true)
+  }, [calm])
   return (
     // Calm mode turns every motion animation off; otherwise respect the visitor's system setting.
     // No exit animation: the new screen is interactive immediately (an exit phase caused lost taps).

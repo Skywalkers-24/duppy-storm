@@ -43,7 +43,7 @@ export function Questionnaire() {
   const start = (p: HouseholdProfile) => {
     set({ profile: p, hasPlan: true, ticked: [] })
     resetPacked()
-    go(nextGame === 'grab' ? 'grab' : 'replay')
+    go(nextGame === 'bag' ? 'bag' : 'replay')
   }
 
   return (
