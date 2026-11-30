@@ -20,7 +20,7 @@ const jobs = []
 const webp = (name, width, out = `public/img/${name}-${width}.webp`, q = 72) =>
   jobs.push(sharp(find(name)).resize({ width, withoutEnlargement: true }).webp({ quality: q, effort: 5 }).toFile(out).then((i) => [out, i.size]))
 
-for (const h of ['hero-calm', 'hero-haunted', 'hero-sunrise']) {
+for (const h of ['hero-calm', 'hero-haunted']) {
   webp(h, 960)
   webp(h, 1600)
 }
@@ -49,9 +49,7 @@ for (const e of ["power-out", "water-off", "cut-hand", "phone-dying", "need-news
 for (const d of ["easy", "normal", "hard"]) webp(`diff-${d}`, 160, `public/img/diff-${d}.webp`, 80)
 for (const b of ["first-night", "ready", "duppy-hard", "myth-buster", "lights-on", "travel-light", "five-storms"]) webp(`badge-${b}`, 160, `public/img/badge-${b}.webp`, 80)
 // Pack 3: intro scenes, parallax layers, horror mascots
-for (const s of ["intro-1-warning", "intro-2-arrival", "intro-3-knock", "intro-4-blackout"]) { webp(s, 960); webp(s, 1600) }
-for (const l of ["layer-clouds", "layer-palms", "layer-rain"]) webp(l, 1600, `public/img/${l}.webp`, 70)
-for (const m of ["duppy-looming", "duppy-at-window"]) webp(m, 384, `public/img/${m}.webp`, 80)
+for (const s of ["intro-1-warning", "intro-2-arrival"]) { webp(s, 960); webp(s, 1600) }
 
 const done = await Promise.all(jobs)
 let total = 0

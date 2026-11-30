@@ -46,6 +46,13 @@ export class Synth {
     void this.ctx?.suspend()
   }
 
+  /** Close the audio context for good (on unmount). Browsers limit how many can be open. */
+  dispose(): void {
+    const ctx = this.ctx
+    this.ctx = this.master = this.windGain = this.windFilter = this.droneGain = undefined
+    if (ctx && ctx.state !== 'closed') void ctx.close().catch(() => undefined)
+  }
+
   /** Map dread (0..100) to wind and drone. Calm mode keeps everything quiet. */
   update(dread: number, calm: boolean): void {
     if (!this.ctx || !this.windGain || !this.windFilter || !this.droneGain) return

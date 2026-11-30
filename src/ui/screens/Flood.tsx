@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FLOOD_POINTS, FLOOD_SETTINGS, PICKUP_EMOJI, buildFloodMap, depthCm, isFlooded, pathTo, risingSoon, scoreFlood, walkable, type PickupId } from '../../core/flood'
+import { FLOOD_POINTS, FLOOD_SETTINGS, PICKUP_EMOJI, buildFloodMap, depthCm, describeSquare, isFlooded, pathTo, risingSoon, scoreFlood, walkable, type PickupId } from '../../core/flood'
 import { FloodTile } from '../components/FloodTile'
 import { rng } from '../../core/game'
 import type { Key } from '../../i18n'
@@ -23,7 +23,7 @@ const WALK_MS = 170
  * Gentle mode slows the water by 60%.
  */
 export function Flood() {
-  const { t, go, difficulty, calm, saveResult, best } = useApp()
+  const { t, go, difficulty, calm, sound, saveResult, best } = useApp()
   const settings = FLOOD_SETTINGS[difficulty]
   const tickMs = Math.round(settings.tickMs * (calm ? 1.6 : 1))
   const [seed, setSeed] = useState(() => Date.now() >>> 0)
@@ -41,6 +41,7 @@ export function Flood() {
   const [trail, setTrail] = useState<[number, number][]>([])
   const synth = useRef(new Synth())
   const queue = useRef<[number, number][]>([])
+  const resultRef = useRef<HTMLHeadingElement>(null)
 
   const n = map.size
 
@@ -56,6 +57,7 @@ export function Flood() {
     [difficulty, map, saveResult],
   )
 
+  const tickRef = useRef(0)
   // The water clock. If water reaches the square you stand on, the run is over.
   const live = useRef({ pos, steps, helped, got: got.length })
   useEffect(() => {
@@ -63,21 +65,34 @@ export function Flood() {
   }, [pos, steps, helped, got])
   useEffect(() => {
     if (phase !== 'running') return
+    // The next tick is computed here, not inside a state updater: updaters must stay free of side effects.
+    let k = tickRef.current
     const id = window.setInterval(() => {
-      setTick((k) => {
-        const next = k + 1
-        const [x, y] = live.current.pos
-        if (map.tiles[y][x] !== 'shelter' && isFlooded(map, x, y, next)) {
-          playUi('lose')
-          stop('caught', live.current.steps, live.current.helped, live.current.got)
-        }
-        synth.current.update(calm ? 15 : Math.min(85, 20 + next * 2), calm)
-        return next
-      })
+      k += 1
+      tickRef.current = k
+      setTick(k)
+      const [x, y] = live.current.pos
+      if (map.tiles[y][x] !== 'shelter' && isFlooded(map, x, y, k)) {
+        playUi('lose')
+        stop('caught', live.current.steps, live.current.helped, live.current.got)
+      }
+      synth.current.update(calm ? 15 : Math.min(85, 20 + k * 2), calm)
     }, tickMs)
     return () => window.clearInterval(id)
   }, [phase, tickMs, map, stop, calm])
-  useEffect(() => () => synth.current.stop(), [])
+  // The header Sound switch can mute or unmute the storm mid-run.
+  useEffect(() => {
+    if (phase !== 'running') return
+    if (sound) void synth.current.start()
+    else synth.current.stop()
+  }, [sound, phase])
+  useEffect(() => {
+    const s = synth.current
+    return () => s.dispose()
+  }, [])
+  useEffect(() => {
+    if (phase === 'done') resultRef.current?.focus()
+  }, [phase])
 
   const move = useCallback(
     (dx: number, dy: number) => {
@@ -128,11 +143,9 @@ export function Flood() {
 
   // Tap-to-walk: one step every WALK_MS. It never walks you into water: it stops and warns instead.
   const moveRef = useRef(move)
-  const tickRef = useRef(tick)
   useEffect(() => {
     moveRef.current = move
-    tickRef.current = tick
-  }, [move, tick])
+  }, [move])
   useEffect(() => {
     if (phase !== 'running') return
     const id = window.setInterval(() => {
@@ -184,7 +197,9 @@ export function Flood() {
   useEffect(() => {
     if (phase !== 'running') return
     const onKey = (e: KeyboardEvent) => {
-      const d = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] } as Record<string, [number, number]>)[e.key]
+      // Arrow keys only (no single-letter shortcuts, WCAG 2.1.4), and never while a form control has focus.
+      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement || e.altKey || e.ctrlKey || e.metaKey) return
+      const d = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as Record<string, [number, number]>)[e.key]
       if (d) {
         e.preventDefault()
         queue.current = []
@@ -204,6 +219,7 @@ export function Flood() {
     setTrail([])
     setPos(m.home)
     setTick(0)
+    tickRef.current = 0
     setSteps(0)
     setHelped(false)
     setGot([])
@@ -211,7 +227,7 @@ export function Flood() {
     setEnd(null)
     setPrevBest(best[`flood:${difficulty}`] ?? -1)
     setPhase('running')
-    await synth.current.start()
+    if (sound) await synth.current.start()
   }
 
   const result = end ? scoreFlood(map, { reached: end === 'won', drowned: end !== 'won', steps, helpedNeighbour: helped, pickups: got.length }) : null
@@ -220,11 +236,17 @@ export function Flood() {
   const left = Math.max(0, (map.floodAt[pos[1]]?.[pos[0]] ?? Infinity) - tick)
   const safeHere = map.tiles[pos[1]][pos[0]] === 'shelter' || !Number.isFinite(left)
   const dangerPct = safeHere ? 0 : Math.max(0, Math.min(100, 100 - left * 12))
+  // The four squares around the player, in words (the drawn map is hidden from screen readers).
+  const word = (dx: number, dy: number) => {
+    const d = describeSquare(map, pos[0] + dx, pos[1] + dy, tick, got)
+    return t(`flood.sq.${d.word}` as Key, { cm: d.cm ?? 0 })
+  }
+  const around = t('flood.around', { n: word(0, -1), e: word(1, 0), s: word(0, 1), w: word(-1, 0) })
 
   return (
     <main className="screen flood-screen" id="main">
       <RainCanvas dread={phase === 'running' ? 60 : 30} calm={calm} />
-      <Lightning stage="terror" calm={calm} running={phase === 'running'} onThunder={() => synth.current.thunder()} />
+      <Lightning stage="terror" calm={calm} running={phase === 'running'} onThunder={() => sound && synth.current.thunder()} />
       <div className="game-top">
         <h1 className="q-title">{t('flood.title')}</h1>
       </div>
@@ -243,7 +265,8 @@ export function Flood() {
       {phase !== 'ready' && (
         <div className="flood-layout">
           <p className="sr-only" aria-live="polite">
-            {t('flood.map', { x: pos[0] + 1, y: pos[1] + 1 })}
+            {t('flood.map', { x: pos[0] + 1, y: pos[1] + 1 })} {around}{' '}
+            {t('flood.toShelter', { n: Math.abs(map.shelter[0] - pos[0]) + Math.abs(map.shelter[1] - pos[1]) })}
           </p>
           <div className="flood-map" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }} aria-hidden="true">
             {map.tiles.map((row, y) =>
@@ -313,7 +336,7 @@ export function Flood() {
                     <div style={{ width: `${dangerPct}%` }} />
                   </div>
                 </div>
-                <p className={`flood-note${note ? ' warn' : ''}`}>{note ? t(note) : t('flood.tapHint')}</p>
+                <output className={`flood-note${note ? ' warn' : ''}`}>{note ? t(note) : t('flood.tapHint')}</output>
                 <div className="dpad">
                   <button type="button" className="btn round" aria-label={t('flood.up')} onClick={() => step(0, -1)}>
                     <ArrowUp aria-hidden />
@@ -335,7 +358,7 @@ export function Flood() {
 
             {phase === 'done' && result && (
               <section className="card game-result" aria-labelledby="fr-h">
-                <h2 id="fr-h" className="title">
+                <h2 id="fr-h" className="title" tabIndex={-1} ref={resultRef}>
                   {t('score.title', { score: result.score })}
                 </h2>
                 {result.score > prevBest && result.score > 0 && <p className="best">{t('score.newBest')}</p>}

@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Full check after each spec task",
+      "description": "A spec task is only done when lint, unit and property tests and the production build pass in Docker (spec-workflow.md). Runs after every spec task.",
+      "trigger": "PostTaskExec",
+      "action": { "type": "command", "command": "make check 2>&1 | tail -40" },
+      "timeout": 600
+    }
+  ]
+}

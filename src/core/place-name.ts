@@ -1,8 +1,9 @@
 /**
  * Name for "Use my location", from OpenStreetMap Nominatim reverse geocoding.
  * Policy (https://operations.osmfoundation.org/policies/nominatim/): light use only, cache results,
- * credit OpenStreetMap. We ask once per tap, cache the name with the coordinates, and fall back to
- * coordinates when offline or on any error. The coordinates never leave the device otherwise.
+ * credit OpenStreetMap. We ask once per tap, send the position rounded to 2 decimals (about 1 km; a town
+ * name needs no more), cache the name with the coordinates, and fall back to coordinates when offline
+ * or on any error. The position never leaves the device otherwise.
  */
 export function parsePlaceName(json: unknown): string | null {
   const a = (json as { address?: Record<string, unknown> } | null)?.address
@@ -21,7 +22,7 @@ export async function fetchPlaceName(lat: number, lon: number, lang: string, fet
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 6000)
   try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&accept-language=${encodeURIComponent(lang)}`
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&accept-language=${encodeURIComponent(lang)}`
     const res = await fetchImpl(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
     return res.ok ? parsePlaceName(await res.json()) : null
   } catch {

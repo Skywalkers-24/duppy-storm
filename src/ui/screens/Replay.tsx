@@ -1,4 +1,4 @@
-import { Droplets, Heart, House, Pause, Play, RotateCcw, Volume2, VolumeX, Zap, type LucideIcon } from 'lucide-react'
+import { Droplets, Heart, House, Pause, Play, RotateCcw, Zap, type LucideIcon } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { categoryFor, dreadFor, stageFor } from '../../core/dread'
 import { buildReplay, sample } from '../../core/storm'
@@ -17,16 +17,15 @@ import {
   type RunRecord,
   type StormEvent,
 } from '../../core/game'
-import { METER_IDS, PACKING_CLOSES_HOURS, SHELTER_CARD_HOURS, SHELTER_DEADLINE_HOURS, keepWhenTrimmed, meters, shelterAdvice, slotsAfter, type ShelterChoice } from '../../core/night'
+import { METER_IDS, PACKING_CLOSES_HOURS, SHELTER_CARD_HOURS, SHELTER_DEADLINE_HOURS, keepWhenTrimmed, meters, shelterAdvice, slotsAfter, whisperCandidates, type ShelterChoice } from '../../core/night'
 import { STORMS } from '../../data/storms'
 import type { Key } from '../../i18n'
 import { HowTo } from '../components/HowTo'
-import { img } from '../assets'
 import { Synth } from '../audio/synth'
 import { loadStormMap } from '../components/load-map'
 import { useApp } from '../ctx'
 import { playUi } from '../audio/ui-sound'
-import { mascotFor, scene } from "../assets"
+import { img, mascotFor, scene } from '../assets'
 import { DecoyIcon, KitIcon } from "../components/KitIcon"
 import { Cracks, Flashlight, Lightning, RainCanvas } from '../effects/Effects'
 
@@ -47,20 +46,12 @@ type Toast = { event: StormEvent; ok: boolean }
 const METER_ICON: Record<(typeof METER_IDS)[number], LucideIcon> = { power: Zap, supplies: Droplets, shelter: House, morale: Heart }
 
 export function Replay() {
-  const { t, go, stormId, user, calm, plan, packed, togglePacked, setStage, placeName, setHistory, addPackMark, resetPacked, difficulty, badges, stormsDone, saveResult, setRun, profile, trimPacked } = useApp()
+  const { t, go, stormId, user, calm, sound, plan, packed, togglePacked, setStage, placeName, setHistory, addPackMark, resetPacked, difficulty, badges, stormsDone, saveResult, setRun, profile, trimPacked } = useApp()
   const storm = STORMS.find((s) => s.id === stormId) ?? STORMS[0]
   const replay = useMemo(() => buildReplay(storm, user), [storm, user])
   const settings = DIFFICULTIES[difficulty]
   const [progress, setProgress] = useState(0)
   const [playing, setPlaying] = useState(false)
-  // Sound is on by default. Browsers only let audio play after a tap, so it starts on the first tap if it could not start at once.
-  const [sound, setSound] = useState(true)
-  const [muted, setMuted] = useState(false)
-  const startSound = async () => {
-    if (muted) return
-    await synth.current.start()
-    setSound(true)
-  }
   const [whisperIdx, setWhisperIdx] = useState(0)
   const synth = useRef(new Synth())
   const duration = useMemo(() => replayDuration(settings.seconds), [settings.seconds])
@@ -82,7 +73,7 @@ export function Replay() {
   const [bagMsg, setBagMsg] = useState<Key | null>(null)
   /** Card hours that have been on screen. Cards the replay starts past are never shown, so they do not count. */
   const [shown, setShown] = useState<number[]>([])
-  /** Shelter or evacuate: null until answered; `auto` when the deadline passed without an answer. */
+  /** Shelter or evacuate: null until answered. Past the deadline with no answer, the player stays (see shelterAuto). */
   const [shelterPick, setShelterPick] = useState<ShelterChoice | null>(null)
   const optionsFor = (c: DecisionCard) => cardOptions(c, settings.mythsPerCard, rng(runSeed + Math.round(c.hoursBefore * 7919)))
 
@@ -91,11 +82,9 @@ export function Replay() {
   const stage = stageFor(dread)
   const cat = categoryFor(s.kt)
   const done = progress >= 1
-  // The decision card due now (derived, not stored): the storm waits while it is open.
   // The choice card for this moment: the latest card whose hour has been reached. The storm never stops for it.
   const reached = cardsOn && started ? cards.filter((c) => s.hoursToClosest <= c.hoursBefore) : []
   const card = reached.length ? reached[reached.length - 1] : null
-  const running = playing
   // Shelter or evacuate: asked once, 24 h out. The storm keeps moving; no answer by 12 h means the roads are closed.
   const shelterAuto = shelterPick === null && cardsOn && started && s.hoursToClosest <= SHELTER_DEADLINE_HOURS
   const shelter: ShelterChoice | null = shelterAuto ? 'stay' : shelterPick
@@ -118,43 +107,37 @@ export function Replay() {
   useEffect(() => {
     setStage(stage)
   }, [stage, setStage])
-  const mutedRef = useRef(muted)
+  // A new night starts with an empty bag, however the player got here (Plan, Games or the household form).
   useEffect(() => {
-    mutedRef.current = muted
-  }, [muted])
+    resetPacked()
+  }, [resetPacked])
+  // The header Sound switch drives the storm sound. Browsers only allow audio after a tap; the tap on
+  // Play (or on the switch itself) counts, so start() is retried there.
+  useEffect(() => {
+    if (sound) void synth.current.start()
+    else synth.current.stop()
+  }, [sound])
   useEffect(() => {
     const s = synth.current
-    void s.start()
-    const onTap = () => {
-      if (!mutedRef.current) void s.start()
-    }
-    window.addEventListener('pointerdown', onTap, { once: true })
-    window.addEventListener('keydown', onTap, { once: true })
     return () => {
-      window.removeEventListener('pointerdown', onTap)
-      window.removeEventListener('keydown', onTap)
-    }
-  }, [])
-  useEffect(
-    () => () => {
       setStage('calm')
-      synth.current.stop()
-    },
-    [setStage],
-  )
+      s.dispose()
+    }
+  }, [setStage])
 
   // Refs let the animation loop read the latest values without restarting every frame.
-  const live = useRef({ events, eventsSeen, packed, sound, cards, shown, cardsOn })
+  const live = useRef({ events, eventsSeen, packed, sound, calm, cards, shown, cardsOn })
   useEffect(() => {
-    live.current = { events, eventsSeen, packed, sound, cards, shown, cardsOn }
-  }, [events, eventsSeen, packed, sound, cards, shown, cardsOn])
+    live.current = { events, eventsSeen, packed, sound, calm, cards, shown, cardsOn }
+  }, [events, eventsSeen, packed, sound, calm, cards, shown, cardsOn])
 
   useEffect(() => {
-    if (!running) return
+    if (!playing) return
     let raf = 0
     let last = performance.now()
     const tick = (now: number) => {
-      const dt = now - last
+      // Cap the step: a background tab pauses frames, and a huge step would skip every card and event.
+      const dt = Math.min(now - last, 100)
       last = now
       const n = Math.min(1, progressRef.current + dt / duration)
       progressRef.current = n
@@ -174,13 +157,13 @@ export function Replay() {
         L.eventsSeen = [...L.eventsSeen, { id: e.id, ok }]
         setEventsSeen(L.eventsSeen)
         setToast({ event: e, ok })
-        if (L.sound && !ok) synth.current.thunder()
+        if (L.sound && !L.calm && !ok) synth.current.thunder()
       }
       if (n < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [running, duration, replay])
+  }, [playing, duration, replay])
 
   // Record dread at about 100 evenly spaced moments, for the chart on the results screen.
   useEffect(() => {
@@ -198,29 +181,23 @@ export function Replay() {
 
   // Heartbeat sound and a matching vibration at terror and landfall. Never in Calm mode, and only if the player turned sound on.
   const beatOn = sound && playing && !calm && (stage === 'terror' || stage === 'landfall')
+  // One beat per period. Dread is read from a ref so a rising dread speeds the beat up without restarting it.
+  const dreadRef = useRef(dread)
+  useEffect(() => {
+    dreadRef.current = dread
+  }, [dread])
   useEffect(() => {
     if (!beatOn) return
-    const period = Math.max(520, 1150 - 6 * dread)
+    let id = 0
     const beat = () => {
-      synth.current.heartbeat(dread / 100)
+      const d = dreadRef.current
+      synth.current.heartbeat(d / 100)
       if (typeof navigator.vibrate === 'function') navigator.vibrate([35, 90, 25])
+      id = window.setTimeout(beat, Math.max(520, 1150 - 6 * d))
     }
     beat()
-    const id = window.setInterval(beat, period)
-    return () => window.clearInterval(id)
-  }, [beatOn, dread])
-
-  const toggleSound = async () => {
-    if (sound) {
-      synth.current.stop()
-      setSound(false)
-      setMuted(true)
-    } else {
-      setMuted(false)
-      await synth.current.start()
-      setSound(true)
-    }
-  }
+    return () => window.clearTimeout(id)
+  }, [beatOn])
 
   const restart = () => {
     historyRef.current = []
@@ -241,7 +218,7 @@ export function Replay() {
   const pick = (hour: number, id: string, isMyth: boolean) => {
     if ((picks[hour] ?? []).includes(id)) return
     setPicks((p) => ({ ...p, [hour]: [...(p[hour] ?? []), id] }))
-    if (sound && isMyth) synth.current.thunder()
+    if (sound && !calm && isMyth) synth.current.thunder()
   }
 
   // Score every card the storm has passed: steps chosen, steps missed, traps fallen for.
@@ -267,20 +244,19 @@ export function Replay() {
   }, [toast])
 
   const packingClosed = started && s.hoursToClosest <= PACKING_CLOSES_HOURS
+  // One timer for the bag message, so a second tap is not cut short by the first one.
+  const msgTimer = useRef(0)
+  useEffect(() => () => window.clearTimeout(msgTimer.current), [])
+  const flashBagMsg = (k: Key) => {
+    setBagMsg(k)
+    playUi('error')
+    window.clearTimeout(msgTimer.current)
+    msgTimer.current = window.setTimeout(() => setBagMsg(null), 2500)
+  }
   const pack = (id: string) => {
-    if (packingClosed) {
-      setBagMsg('bag.closed')
-      playUi('error')
-      window.setTimeout(() => setBagMsg(null), 2500)
-      return
-    }
+    if (packingClosed) return flashBagMsg('bag.closed')
     const isIn = packed.includes(id)
-    if (!isIn && packed.length >= slots) {
-      setBagMsg('bag.full')
-      playUi("error")
-      window.setTimeout(() => setBagMsg(null), 2500)
-      return
-    }
+    if (!isIn && packed.length >= slots) return flashBagMsg('bag.full')
     if (!isIn) {
       addPackMark(progress)
       playUi("place")
@@ -289,7 +265,7 @@ export function Replay() {
   }
 
   const critical = plan.kit.filter((k) => k.priority === 'critical')
-  const missing = critical.filter((k) => !packed.includes(k.id))
+  const missing = whisperCandidates(plan, packed)
   const gauge = meters({
     packed,
     hours: s.hoursToClosest,
@@ -334,7 +310,11 @@ export function Replay() {
     const earned = earnedBadges(record, stormsDone, STORMS.map((x) => x.id))
     const newBadges = earned.filter((b) => !badges.includes(b))
     const newBest = record.finished ? saveResult(bestKey(storm.id, difficulty), scoreRecord(record).score, earned, storm.id) : false
-    const skippedSteps = cards.flatMap((c) => c.steps.map((x) => x.id)).filter((id) => !tally.chosen.includes(id))
+    // Only cards the player saw or quit before count as skipped; cards the replay started past were never offered.
+    const skippedSteps = cards
+      .filter((c) => shown.includes(c.hoursBefore) || ahead.includes(c))
+      .flatMap((c) => c.steps.map((x) => x.id))
+      .filter((id) => !tally.chosen.includes(id))
     const decoyIds = packed.filter((id) => (DECOYS as readonly string[]).includes(id))
     setRun({ ...record, newBadges, newBest, skippedSteps, decoyIds, shelterChoice: shelter, finalMeters: gauge })
     go('survived')
@@ -352,7 +332,7 @@ export function Replay() {
   const hours = Math.abs(Math.round(s.hoursToClosest))
 
   return (
-    <main className={`screen replay stage-${stage}${!calm && (stage === 'terror' || stage === 'landfall') ? ' tremble' : ''}${!calm && running && cat >= 4 ? ' quake' : ''}`} id="main">
+    <main className={`screen replay stage-${stage}${!calm && (stage === 'terror' || stage === 'landfall') ? ' tremble' : ''}${!calm && playing && cat >= 4 ? ' quake' : ''}`} id="main">
       {/* The village: calm by day, cross-fading to the haunted night as dread rises. */}
       <div className="scene" aria-hidden="true">
         <img {...scene("hero-calm")} sizes="100vw" alt="" />
@@ -360,7 +340,7 @@ export function Replay() {
       </div>
       <RainCanvas dread={dread} calm={calm} />
       <Cracks dread={dread} calm={calm} />
-      <Lightning stage={stage} calm={calm} running={running} onThunder={() => sound && synth.current.thunder()} />
+      <Lightning stage={stage} calm={calm} running={playing} onThunder={() => sound && synth.current.thunder()} />
       <Flashlight stage={stage} calm={calm} />
 
       <div className="hud">
@@ -371,9 +351,10 @@ export function Replay() {
         </h1>
         </div>
         <p className="muted">
-          {placeName} · {cat > 0 ? t('replay.category', { n: cat }) : t('replay.tropical')} · {Math.round(s.kt)} kt ·{' '}
+          {placeName} · {cat > 0 ? t('replay.category', { n: cat }) : t('replay.tropical')} · {Math.round(s.kt)} kt · {t('replay.km', { km: Math.round(s.distanceKm) })} ·{' '}
           {s.hoursToClosest >= 0 ? t('replay.eta', { h: hours }) : t('replay.etaPast', { h: hours })}
         </p>
+        <p className="disclaimer-note replay-note">{t('replay.notForecast')}</p>
         <div className="dread">
           <div className="dread-bar" aria-hidden="true">
             <div className="dread-fill" style={{ width: `${dread}%` }} />
@@ -396,20 +377,21 @@ export function Replay() {
         </ul>
         <meter className="sr-only" min={0} max={100} value={dread} aria-label={t('replay.dread')} />
         <output className="sr-only">{t(`stage.${stage}` as Key)}</output>
+        {/* Cards appear on a timer while the storm moves; the chime is audio only, so name the card for screen readers too. */}
+        <output className="sr-only">
+          {shelterOpen ? t('shelter.title', { h: SHELTER_CARD_HOURS }) : card ? (card.hoursBefore < 0 ? t('event.after') : t('event.title', { h: card.hoursBefore })) : ''}
+        </output>
       </div>
 
       {!started && <HowTo className="card replay-howto" steps={["night.how1", "night.how2", "night.how3", "night.how4"]} />}
       <Suspense fallback={<div className="map map-loading" aria-hidden="true" />}>
-        <StormMap replay={replay} progress={progress} label={t('replay.map')} />
+        <StormMap replay={replay} progress={progress} label={`${t('replay.map')}: ${t('replay.km', { km: Math.round(s.distanceKm) })}`} />
       </Suspense>
 
       <div className="row controls">
-        <button type="button" className="btn primary" onClick={() => { void startSound(); if (done) restart(); else { setStarted(true); setPlaying(!playing) } }}>
+        <button type="button" className="btn primary" onClick={() => { if (sound) void synth.current.start(); if (done) restart(); else { setStarted(true); setPlaying(!playing) } }}>
           {playing ? <Pause aria-hidden size={18} /> : done ? <RotateCcw aria-hidden size={18} /> : <Play aria-hidden size={18} />}{' '}
           {playing ? t('replay.pause') : done ? t('replay.restart') : t('replay.play')}
-        </button>
-        <button type="button" className="btn ghost" onClick={toggleSound} aria-pressed={sound}>
-          {sound ? <Volume2 aria-hidden size={18} /> : <VolumeX aria-hidden size={18} />} {t(sound ? 'sound.on' : 'sound.off')}
         </button>
         <button type="button" className="btn ghost" onClick={finish}>
           {t('replay.finish')}

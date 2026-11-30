@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check every planning number has a source",
+      "description": "When guidance.ts changes, verify each number has a source (or is marked illustrative) and the cited page still says it.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/core/guidance\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "src/core/guidance.ts was just edited.\n\n1. Every entry must be { value, source, illustrative? }. A number without a published figure must have illustrative: true and its source text must start with 'Planning assumption'.\n2. For any entry that cites Ready.gov, NHC or CDEMA, use the fetch MCP server to read the page and confirm it supports the number (not just the item). Paraphrase; never copy more than a short phrase.\n3. Run `make test` in Docker and confirm tests/unit/guidance.test.ts and tests/property/plan.property.test.ts pass.\n4. Apply the safety-reviewer agent checklist (.kiro/agents/safety-reviewer.json) to the change.\n5. Report each number, its source, and whether it is illustrative."
+      }
+    }
+  ]
+}

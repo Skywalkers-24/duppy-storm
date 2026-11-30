@@ -13,7 +13,7 @@ describe('art assets', () => {
   })
   it('has every scene, mascot, icon and social image', () => {
     const files = [
-      ...['hero-calm', 'hero-haunted', 'hero-sunrise'].flatMap((h) => [`public/img/${h}-960.webp`, `public/img/${h}-1600.webp`]),
+      ...['hero-calm', 'hero-haunted'].flatMap((h) => [`public/img/${h}-960.webp`, `public/img/${h}-1600.webp`]),
       'public/img/duppy-calm.webp', 'public/img/duppy-warning.webp', 'public/img/duppy-scary.webp',
       'public/img/survived.webp', 'public/img/found-the-gaps.webp', 'public/img/logo-mark.webp', 'public/img/kit-documents.webp',
       'public/img/share-card-bg.jpg', 'public/og-image.jpg',

@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DEFAULT_PROFILE, generatePlan } from '../core/plan'
 import { EMPTY_CARD, type Stage } from '../core/types'
 import type { Badge, GameId, RunResult } from '../core/game'
 import { PLACES } from '../data/locations'
 import { RUNGS } from '../data/storms'
 import { detectLang, translate } from '../i18n'
+import { setUiMuted } from './audio/ui-sound'
 import { Ctx, type AppCtx, type Persisted, type Screen } from './ctx'
+import { sanitize } from './persist'
 import { applyTheme } from './themes'
-
-
 
 const KEY = 'duppy-storm.v1'
 
@@ -19,6 +19,7 @@ function load(): Persisted {
   const fallback: Persisted = {
     lang: detectLang(),
     calm: prefersReducedMotion(),
+    sound: true,
     placeId: 'kingston',
     custom: null,
     customName: null,
@@ -35,28 +36,22 @@ function load(): Persisted {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return fallback
-    const saved = JSON.parse(raw) as Partial<Persisted>
-    return { ...fallback, ...saved, card: { ...EMPTY_CARD, ...(saved.card ?? {}) } }
+    return sanitize(JSON.parse(raw), fallback)
   } catch {
     return fallback
   }
 }
 
 
-
-
-
 const SCREEN_KEY = 'duppy.screen'
 
 /**
- * The intro plays on every page load. With ?intro=0 a refresh returns to the
+ * The intro plays on every page load. `?intro=0` skips it (tests, demos) and a refresh returns to the
  * screen you were on (results fall back to the plan, because the game itself is not saved).
- * `?intro=0` skips the intro (tests, demos).
  */
 function firstScreen(): Screen {
   try {
     const skip = new URLSearchParams(window.location.search).get('intro') === '0'
-    // The intro opens the site on every page load; ?intro=0 skips it and restores the last screen.
     if (!skip) return 'intro'
     const saved = sessionStorage.getItem(SCREEN_KEY) as Screen | null
     const hasPlan = (JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Persisted>).hasPlan === true
@@ -101,6 +96,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.calm = state.calm ? 'true' : 'false'
     document.documentElement.lang = state.lang
   }, [activeStage, state.calm, state.lang])
+  useEffect(() => setUiMuted(!state.sound), [state.sound])
 
   const set = useCallback((patch: Partial<Persisted>) => setState((s) => ({ ...s, ...patch })), [])
   const toggleTick = useCallback(
@@ -114,8 +110,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
   const trimPacked = useCallback((keep: string[]) => setPacked((p) => p.filter((id) => keep.includes(id))), [])
   const addPackMark = useCallback((p: number) => setPackMarks((m) => [...m, p]), [])
+  // Read the latest best scores from a ref so two saves in one tick compare against each other.
+  const bestRef = useRef(state.best)
+  useEffect(() => {
+    bestRef.current = state.best
+  }, [state.best])
   const saveResult = useCallback((bestKeyName: string, score: number, badges: Badge[] = [], stormDone?: string) => {
-    const isBest = score > (state.best[bestKeyName] ?? -1)
+    const isBest = score > (bestRef.current[bestKeyName] ?? -1)
+    if (isBest) bestRef.current = { ...bestRef.current, [bestKeyName]: score }
     setState((s) => {
       return {
         ...s,
@@ -125,7 +127,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     })
     return isBest
-  }, [state.best])
+  }, [])
   const resetPacked = useCallback(() => {
     setPacked([])
     setHistory([])

@@ -1,8 +1,8 @@
 import { motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Key } from '../../i18n'
 import { img, scene } from '../assets'
-import { Synth } from '../audio/synth'
+import { playEntrance } from '../audio/entrance'
 import { useApp } from '../ctx'
 import { Lightning, RainCanvas } from '../effects/Effects'
 
@@ -15,44 +15,19 @@ const FEATURES: [Key, Key][] = [
 ]
 
 /**
- * The sound of entering outlives this screen: rain and wind keep going over the start screen
- * and fade out after about seven seconds. It lives at module level so leaving the intro does not cut it.
- */
-let ambience: Synth | null = null
-function playEntrance() {
-  ambience?.stop()
-  const s = new Synth()
-  ambience = s
-  void s.start().then(() => {
-    s.update(75, false)
-    s.thunder()
-    window.setTimeout(() => s.knock(3), 700)
-    window.setTimeout(() => s.knock(3), 2300)
-    window.setTimeout(() => s.thunder(), 3600)
-    window.setTimeout(() => s.update(45, false), 4800)
-    window.setTimeout(() => s.update(15, false), 6200)
-    window.setTimeout(() => s.update(0, false), 7200)
-    window.setTimeout(() => {
-      s.stop()
-      if (ambience === s) ambience = null
-    }, 8500)
-  })
-}
-
-/**
  * The opening scene: the haunted village at night, fog, rain, lightning and the story.
  * Sound can only start after a tap (browser rule), so "Enter if you dare" starts wind, thunder and knocks.
  * Gentle mode has no flashes, motion or sound.
  */
-export function Intro() {
-  const { t, go, calm } = useApp()
-  const [leaving, setLeaving] = useState(false)
-  const thunder = useRef<Synth | null>(null)
+// Before Enter there has been no tap, so browsers would block thunder anyway: the intro lightning is silent.
+const noThunder = () => undefined
 
-  useEffect(() => () => thunder.current?.stop(), [])
+export function Intro() {
+  const { t, go, calm, sound } = useApp()
+  const [leaving, setLeaving] = useState(false)
 
   const enter = (withSound: boolean) => {
-    if (!withSound || calm) return go('start')
+    if (!withSound || calm || !sound) return go('start')
     setLeaving(true)
     playEntrance()
     window.setTimeout(() => go('start'), 2600)
@@ -66,7 +41,7 @@ export function Intro() {
       <div className="intro-fog intro-fog-1" aria-hidden="true" />
       <div className="intro-fog intro-fog-2" aria-hidden="true" />
       <RainCanvas dread={calm ? 20 : 75} calm={calm} />
-      <Lightning stage="landfall" calm={calm} running={!leaving} onThunder={() => thunder.current?.thunder()} />
+      <Lightning stage="landfall" calm={calm} running={!leaving} onThunder={noThunder} />
       <img className="intro-duppy" src={img('duppy-scary.webp')} alt="" width={320} height={320} aria-hidden="true" />
 
       <motion.div className="intro-content" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: calm ? 0 : 0.4 }}>

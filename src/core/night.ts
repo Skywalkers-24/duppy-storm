@@ -1,4 +1,4 @@
-import type { HouseholdProfile, HouseType, Storm } from './types'
+import type { HouseholdProfile, HouseType, Plan, Storm } from './types'
 
 /* ------------------------------------------------------------------ */
 /* Live meters for The Long Night                                      */
@@ -144,4 +144,12 @@ export function randomHousehold(rand: () => number): HouseholdProfile {
     houseType: HOUSES[Math.min(HOUSES.length - 1, Math.floor(rand() * HOUSES.length))],
     hasVehicle: rand() < 0.6,
   }
+}
+
+/**
+ * Items the duppy may whisper about: must-haves not yet in the bag, in plan order.
+ * A packed item never whispers (haunting-ui spec, Property 5).
+ */
+export function whisperCandidates(plan: Pick<Plan, 'kit'>, packed: readonly string[]): Plan['kit'] {
+  return plan.kit.filter((k) => k.priority === 'critical' && !packed.includes(k.id))
 }

@@ -30,7 +30,21 @@ Use PBT when a rule must hold for *every* input. The rule is the test. Required 
 - Adding a person never reduces any quantity. No duplicate kit ids.
 - Medicine appears when medical needs are set. Baby and pet items appear only when needed.
 - Low-lying and wooden homes get "leave early", others get "shelter in place".
-- Timeline is sorted earliest to latest. Safety notes and documents are always present.
+- Timeline is sorted earliest to latest. The disclaimer is always the first note; documents are always present.
+
+**Games** (`game`, `night`, `bag-flood`, `gaps`, `realism` property files)
+- Scores stay in 0..100; the same seed gives the same run; every card is reachable.
+- The bag always holds every must-have on every difficulty; evacuating never drops a must-have before a decoy.
+- Duppy's Bag: no overlaps, nothing outside the bag, weight limit holds, score never above the knapsack bound.
+- Flood Run: every map is winnable before it is shown, water only rises, the shelter never floods, the same seed gives the same village.
+
+**Robustness** (`robustness.property.test.ts`)
+- Any JSON in localStorage gives a usable state (shapes checked field by field; the plan still builds).
+- Whispers only name must-haves that are not packed.
+- A flooded square is never described to a screen reader as walkable.
+
+**AI advice** (`advice.property.test.ts`)
+- Requests are validated to counts, flags and enums only; output with links or doses (any unit, spelled out or not) is rejected; caps and the cache hold.
 
 When a property fails, fast-check prints a **minimal counterexample**. Fix the code, then keep the failing case as a plain unit test.
 

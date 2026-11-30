@@ -43,7 +43,9 @@ export function Questionnaire() {
   }, [])
 
   const start = (p: HouseholdProfile) => {
-    set({ profile: p, hasPlan: true, ticked: [] })
+    // Keep the plan's ticks when the household did not change; a new household means a new plan.
+    const same = JSON.stringify(p) === JSON.stringify(profile)
+    set(same ? { profile: p, hasPlan: true } : { profile: p, hasPlan: true, ticked: [] })
     resetPacked()
     go(nextGame === 'bag' ? 'bag' : 'replay')
   }

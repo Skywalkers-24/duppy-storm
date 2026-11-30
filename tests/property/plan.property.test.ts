@@ -94,7 +94,7 @@ describe('plan generator (properties)', () => {
   it('always includes the safety notes and documents', () => {
     fc.assert(fc.property(profile, (p) => {
       const plan = generatePlan(p)
-      return plan.notes.includes('not_official') && plan.documents.length >= 5
+      return plan.notes[0] === 'not_official' && plan.documents.length >= 5
     }))
   })
   it('survives absurd input', () => {

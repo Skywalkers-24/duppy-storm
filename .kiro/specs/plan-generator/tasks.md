@@ -62,8 +62,9 @@
 - [x] 9. Wire the plan into the UI
   - `Plan` screen groups the kit by category, lists timeline, evacuation, documents and notes, with persistent tick boxes
   - _Requirements: 1.1, 4.1_
-- [ ] 10. Safety review
+- [x] 10. Safety review
   - Run the `safety-reviewer` agent on guidance, plan and all four dictionaries
   - Mark any translation that needs a native speaker
+  - Done 2026-11-30: 1 blocker (disclaimer not rendered anywhere) and 9 should-fix items (frozen-food and candle claims, illustrative source text, shelter verdicts, Nominatim precision, 3 translations). All fixed; see docs/KIRO_WRITEUP.md.
   - _Requirements: 5.1, 5.2, 5.4_
-- [ ] 11. Checkpoint: `make check` and `make e2e` pass
+- [x] 11. Checkpoint: `make check` and `make e2e` pass

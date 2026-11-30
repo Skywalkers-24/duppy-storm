@@ -17,7 +17,7 @@ In Caribbean folklore a duppy is a ghost. In Duppy Storm, the ghost is a hurrica
 [Screenshot: calm start screen next to the landfall screen]
 
 ## How Kiro shaped the build
-**Specs first.** I wrote eight specs (`.kiro/specs`). Each requirement uses EARS form, for example "WHEN medical needs are set THEN the plan SHALL add a critical medicine item". The design files list correctness properties before any code. [Your observation: did this feel slower at first? Where did it pay off?]
+**Specs first.** I wrote nine specs (`.kiro/specs`). Each requirement uses EARS form, for example "WHEN medical needs are set THEN the plan SHALL add a critical medicine item". The design files list correctness properties before any code. [Your observation: did this feel slower at first? Where did it pay off?]
 
 **Property-based tests.** Those properties became fast-check tests: water is always at least one gallon per person per day, dread never drops as the storm gets closer, lightning never exceeds three flashes per second. [Did any property fail first? If so, what did it find? If not, say that honestly.]
 

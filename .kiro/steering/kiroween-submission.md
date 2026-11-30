@@ -18,4 +18,4 @@ Source: https://kiroween.devpost.com/ and /rules. Re-read the Rules tab before s
 - English everywhere.
 
 ## Final check
-`make check && make e2e`, open the public URL on a phone and in a private window, confirm offline works, confirm no secrets in the repo (`git grep -i "api_key\|secret"`).
+Run the `submission-check` skill (it runs `full-check` and `scripts/hooks/secret-guard.sh`). Then, by hand: open the public URL on a phone and in a private window, and confirm offline works.

@@ -8,7 +8,7 @@
   - **Validates: Requirements 1.4**
 
 - [x] 2. Build the app shell
-  - Context provider with persistence, header with language and Calm switch, footer disclaimer, skip link
+  - Context provider with persistence, header with language, Sound and Calm switches, start-screen disclaimer, skip link
   - Apply theme and `data-calm` and `lang` to `<html>`
   - _Requirements: 1.1, 1.2, 1.3, 5.1, 5.2, 6.5_
 
@@ -16,7 +16,7 @@
   - `RainCanvas`, `Lightning` (FlashLimiter, 140 ms), `Flashlight`, `Cracks`
   - _Requirements: 3.1, 3.4, 3.5, 4.1, 4.2, 4.3, 5.3, 5.4_
 - [x] 4. Build the synthesised sound
-  - `Synth` with wind (band-passed noise), drone (48 Hz sine), thunder (low-passed noise envelope); off until the user turns it on
+  - `Synth` with wind (band-passed noise), drone (48 Hz sine), thunder (low-passed noise envelope); starts only after a tap, controlled by the header Sound switch
   - _Requirements: 3.2, 3.3, 5.3_
 - [x] 5. Build whispers, pulsing items and the "due now" card
   - _Requirements: 2.1, 2.2, 2.3, 2.4_
@@ -30,11 +30,17 @@
 - [x] 7.1 Write the Calm-mode end-to-end test
   - **Property 3: Calm is quiet** (blackout opacity at most 0.5, `data-calm="true"`)
   - **Validates: Requirements 5.3**
-- [ ] 8. Whisper subset property
+- [x] 8. Whisper subset property
   - Extract `whisperCandidates(plan, packed)` into `src/core/` and test **Property 5: Whisper subset**
+  - In `src/core/night.ts`; tested in `tests/property/robustness.property.test.ts`
   - **Validates: Requirements 2.1, 2.2**
 - [x] 9. Visual review
   - Screenshot every stage on Pixel 7 and desktop; run the `accessibility-reviewer` agent
   - Check 320 px width and 200% zoom by hand
   - _Requirements: 6.3, 6.5_
-- [ ] 10. Checkpoint: `make check` and `make e2e` pass
+- [x] 10. Checkpoint: `make check` and `make e2e` pass
+- [x] 11. Accessibility review fixes (accessibility-reviewer agent, 2026-11-30)
+  - Header Sound switch on every screen; thunder never plays in Calm mode; audio contexts closed on unmount
+  - Flood Run square descriptions (`describeSquare`), focus to the new screen and to game results, occupied bag spaces out of the tab order, timer announced at 30, 10 and 5 s only
+  - 44 px targets for choices, plan checks, Calm switch and compact pack buttons; reduced-motion reset covers pseudo-elements; sparks stop in Calm mode
+  - **Validates: Requirements 5.5, 5.6, 5.7, 6.3, 6.6, 6.7, 6.8**

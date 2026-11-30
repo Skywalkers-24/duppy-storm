@@ -1,69 +1,91 @@
 # How Kiro was used: Duppy Storm (Kiroween 2026, Costume Contest)
 
-This file is the Devpost "how Kiro was used" write-up. It is updated as the project is built. Anything marked **TODO** has not happened yet and must be finished or removed before submitting. Do not claim a feature that was not used.
+This file is the Devpost "how Kiro was used" write-up. It only claims what happened; the running log at the end is the evidence.
 
 ## Summary
-- Built almost entirely inside Kiro IDE with spec-driven development for anything that has rules or numbers, and vibe coding for visual iteration.
-- **8 specs** (`.kiro/specs/`), **11 steering files**, **9 hooks**, **2 custom agents**, **3 MCP servers** (2 enabled).
-- **71 unit and property tests** and **6 browser tests** (Playwright + axe-core). fast-check property tests cover dread, plan, readiness, chart, live-storm parsing and AI advice.
-- All builds and tests run in Docker, enforced by a global steering rule.
+
+- Built inside **Kiro IDE**: spec-driven development for anything with rules or numbers, vibe coding for visual iteration.
+- **9 specs** (`.kiro/specs/`), **11 steering files**, **11 hooks** (4 command hooks, 7 agent hooks, v1 JSON format), **3 custom agents** (safety, accessibility, code review), **2 skills** (`full-check`, `submission-check`), **3 MCP servers** (2 enabled), all running in Docker.
+- **132 unit and property tests** (Vitest + fast-check, 18 files) and **26 browser tests** (Playwright + axe-core).
+- A global steering rule makes Kiro run every install, build and test in Docker. The host has no Node or Python toolchain for the project.
 
 ## 1. Kiro IDE, CLI, Web, Crew
-- **IDE**: main tool for specs, steering, hooks and agents.
-- **CLI**: TODO. Plan: run `make e2e` and the storm data rebuild from the CLI and compare to the IDE.
-- **Web / Crew**: not used. (Crew is optional; skipped to protect the schedule.)
 
-## 2. Custom agents
-Two agents in `.kiro/agents/`:
-- `safety-reviewer`: checks every planning number has a source, nothing sounds like an official alert, no medical advice, translations match. Uses the fetch MCP server to re-read Ready.gov.
-- `accessibility-reviewer`: checks flash limits, Calm mode, contrast, native semantics.
-Status: **TODO** run both on the final code and record what they found.
+- **IDE**: the main tool for specs, steering, hooks, agents and all code. Sub-agents ran the three review agents in parallel on the whole codebase (section 2).
+- **CLI**: not used. `kiro-cli` is not installed on this machine. The hooks and agents now use the current formats (hook files `v1`, agent `tools`/`permissions`), which the docs say work in both the IDE and CLI V3, so the same `.kiro/` folder should work there unchanged. That is untested.
+- **Web / Crew**: not used. Crew is optional and was skipped to protect the schedule.
 
-## 3. Agent hooks (`.kiro/hooks/`)
-| Hook | Trigger | What it automates |
+## 2. Custom agents (`.kiro/agents/`)
+
+Three review-only agents. Each has `fs_write` denied in its `permissions`, so it can report but not edit.
+
+| Agent | Checks | What it found on the final code (2026-11-30) |
 |---|---|---|
-| i18n-sync | edit `en.ts` | keeps es, fr, nl keys and placeholders identical, runs the i18n test |
-| guidance-sources | edit `guidance.ts` | checks every number has a source or is `illustrative`, re-reads the source page |
-| plan-integration | edit `plan.ts` | makes sure every new id has four translations, a property test and a spec update |
-| ui-accessibility | edit UI or CSS | Calm mode, flash limit, native elements, touch targets, then lint |
-| theme-contrast | edit `themes.ts` | re-runs the 4.5:1 contrast test |
-| storm-data | edit `build_storms.py` | rebuilds real NOAA tracks in Docker, re-runs replay tests |
-| spec-progress-log | edit any `tasks.md` | appends a line to the log below |
-| secret-guard | edit server, config or source | checks no API key reaches the repo or bundle |
-| full-check | on demand | lint, test, build, e2e, with a report |
-Observed effect so far: **TODO** (record real catches here).
+| `safety-reviewer` | sources for every number (reads Ready.gov through the fetch MCP server), no alert-like copy, no medical advice, translations match | **FAIL, 1 blocker**: the disclaimer was defined but rendered nowhere after the footer was removed. Also: "frozen food spoils within a day" contradicts Ready.gov (a full freezer holds about 48 hours); the candle line cited Ready.gov for something its page does not say; two illustrative numbers credited Ready.gov for a quantity Ready.gov does not give; the shelter-or-evacuate verdict read like official advice; "Use my location" sent 11 m precision to OpenStreetMap; the AI dose filter missed "2 tablets"; three translations drifted. All fixed. |
+| `accessibility-reviewer` | flash limit, Gentle mode, sound control, contrast, keyboard play, semantics | **FAIL, 4 blockers**: no way to stop sound in Duppy's Bag and Flood Run (WCAG 1.4.2); thunder still played in Gentle mode; the Flood Run map had no text alternative. Also: focus left on `<body>` after every screen change, hidden bag spaces in the tab order, a countdown announced every second, 40 px targets, sparks blinking in Gentle mode. All fixed except a few notes (emoji labels, counter button names). |
+| `code-reviewer` | effect and timer leaks, stale state, unsafe storage, API abuse, CI, dead code | A background tab made the replay jump to the end and skip every card; the heartbeat fired on every dread change instead of once per beat; "Replay the storm" kept last run's bag; every game start wiped the plan's ticks; a corrupt `localStorage` value blanked the page; audio contexts were never closed; the Pages build job held a deploy token; `api/` was never type-checked; the rate limit trusted a spoofable header; 1.4 MB of unused images shipped in the offline cache. All fixed. |
+
+Every fix has a test where a test is possible (see the log).
+
+## 3. Agent hooks (`.kiro/hooks/*.json`)
+
+| Hook | Trigger | Action | What it automates |
+|---|---|---|---|
+| secret-guard-commit | PreToolUse on `shell` | command | before `git add/commit/push`, runs `scripts/hooks/secret-guard.sh`; exit 2 blocks |
+| secret-guard-save | PostFileSave on `api/`, `src/`, config, `.env*` | command | same scan after each save |
+| core-tests | PostFileSave on `src/core/**`, unit and property tests | command | `make test`, so a property counterexample goes straight back to the agent |
+| spec-task-check | PostTaskExec | command | `make check` after every spec task |
+| i18n-sync | `en.ts` saved | agent | keeps es, fr, nl keys and placeholders identical |
+| guidance-sources | `guidance.ts` saved | agent | every number has a source or is illustrative; re-reads the page |
+| plan-integration | `plan.ts` saved | agent | every new id has four translations, an icon, a property and a spec update |
+| ui-accessibility | UI or CSS saved | agent | Gentle mode, flash limit, sound switch, targets, text alternatives, then lint |
+| theme-contrast | `themes.ts` saved | agent | re-runs the 4.5:1 contrast test |
+| storm-data | `build_storms.py` saved | agent | rebuilds NOAA tracks in Docker, re-runs replay tests |
+| spec-progress-log | any `tasks.md` saved | agent | appends a line to the log below |
+
+What they did: the agent hooks were written first in the IDE 0.x `.kiro.hook` format. A docs check on 2026-11-30 (Kiro's introspect agent, against kiro.dev) showed that format is legacy, that file triggers now fire on agent edits only, and that the on-demand `userTriggered` hook has no v1 equivalent. They were rewritten as v1 JSON, the on-demand full check became the `full-check` skill, and four deterministic command hooks were added. The secret guard was tested by planting a fake `sk-...` key in `src/`: it blocked the commit with exit 2 and named the file. I have no record of the agent hooks catching a bug on their own, so I do not claim one.
 
 ## 4. Spec-driven development vs vibe coding
-- Specs: `plan-generator`, `dread-engine`, `storm-replay`, `haunting-ui`, `offline-pwa`, `ai-advice`, `household-questionnaire`, `engagement-features` (see `.kiro/specs/`). Each has requirements in EARS form, a design with real interfaces and a list of **correctness properties**, and a task list that ties each property test to the requirements it validates.
-- Writing the properties first made the tests obvious: "water >= people x 1 gallon x days" became a test before the plan code existed.
-- Vibe coding was used for CSS, effects and copy, where speed matters more than rules.
-- Concrete comparison: **TODO** (add one example where the spec prevented a mistake and one where vibe coding was faster).
+
+- Specs: `plan-generator`, `dread-engine`, `storm-replay`, `haunting-ui`, `offline-pwa`, `ai-advice`, `household-questionnaire`, `engagement-features`, `long-night-depth`. Each has EARS requirements, a design with real interfaces and **correctness properties**, and tasks that tie each property test to the requirements it validates. Open tasks stay open: real-device checks, the live AI key and `make storms` in the final checkpoint are not done.
+- **Where the spec prevented a mistake**: the `ai-advice` design step required reading the provider docs before writing code. The plan had assumed a Llama model, chat completions and `META_*` variables. The docs said `muse-spark-1.3`, the Responses API and `MODEL_API_KEY`, and that `max_output_tokens` includes reasoning tokens. The spec and code were right the first time.
+- **Where vibe coding was faster**: the desktop layout, the painted village cross-fade and the Flood Run SVG village came from short visual loops (change, screenshot in the e2e container, look, change). Writing EARS criteria for "the palm trees look right" would have slowed that down.
+- **What specs missed**: the game rules grew faster than the specs. Play-testing found that on Hard the bag could not hold every must-have, which no requirement had stated. The rule is now a property ("the bag always holds every must-have on every difficulty").
 
 ## 5. Steering (`.kiro/steering/`)
-Always on: `product`, `tech`, `structure`, `safety`. Loaded when matching files are open: `accessibility` and `haunting-ui-design` (UI files), `testing` (tests), `i18n` (dictionaries). Manual: `spec-workflow`, `kiroween-submission`, `writing-voice`.
-The most useful file is expected to be `safety.md` because it turns "do not mislead people in danger" into checks (sources, illustrative flags, no forecasting). Also a global rule `~/.kiro/steering/docker-only.md` makes Kiro run everything in Docker. **TODO** confirm which one changed Kiro's output most.
+
+Always on: `product`, `tech`, `structure`, `safety`. Loaded with matching files: `accessibility` and `haunting-ui-design` (UI files), `testing` (tests), `i18n` (dictionaries). Manual: `spec-workflow`, `kiroween-submission`, `writing-voice`.
+
+- The global rule `~/.kiro/steering/docker-only.md` changed Kiro's output the most visibly. Kiro moved the toolchain into Docker, removed the host `node_modules`, and has run every build and test in a container since.
+- `safety.md` mattered most for the product. It turns "do not mislead people in danger" into checks, and the safety-reviewer agent applies it. Its rule 1 (the disclaimer must be visible) is what caught the missing disclaimer.
+- Steering drifts from the code. On 2026-11-30 `structure.md` was missing nine core modules and four screens, and `accessibility.md` and `safety.md` described the removed footer. All three were brought back in line with the code.
 
 ## 6. MCP (`.kiro/settings/mcp.json`)
+
 All servers run as Docker containers, never on the host.
-- `context7`: current docs for React, d3-geo, vite-plugin-pwa, Workbox, Playwright.
-- `fetch`: reads NOAA, Ready.gov and the Meta API docs so numbers and URLs are checked, not remembered.
-- `playwright`: configured but disabled; the e2e suite runs in its own container instead.
-Status: **TODO** record the specific lookups that changed the code.
+
+- `fetch`: used to read Meta's API docs before building `ai-advice` (the correction in section 4). The safety-reviewer agent uses it to re-read Ready.gov.
+- `context7`: configured for library docs (React, d3-geo, vite-plugin-pwa, Playwright). I have no recorded lookup that changed the code.
+- `playwright`: configured but disabled. The e2e suite runs in its own container, which was simpler and repeatable.
 
 ## 7. Property-based testing
-fast-check properties across four files (plus example and unit tests): see `tests/property/` and each spec's "Correctness Properties".
-- Dread: range, monotonic in distance, monotonic in wind, stage order, category order, flash limit.
-- Plan: determinism, water floor, sane numbers, no duplicates, monotonic with people, medicine rule, conditional items, evacuation rule, timeline order, always-present notes, absurd input.
-Bugs found by PBT so far: **none yet** (all passed first run). Honest note: the unit tests on real HURDAT2 data and the TypeScript build caught problems the properties did not, see the log.
+
+fast-check properties live in 11 files under `tests/property/`. They cover dread (range, monotonic in distance and wind, stage order, flash limit), the plan (deterministic, water floor, monotonic in people, medicine and evacuation rules, disclaimer first), the games (scores in range, the bag always fits the must-haves, no overlaps, weight limit, every flood map winnable, water only rises), saved-state recovery, whispers and the AI output filter.
+
+Honest record: no property has failed on its first run against code that was already written. The bugs in this project were found by browser screenshots, axe-core, play-testing and the review agents. The properties then lock each fix in for every input. For example, the code reviewer found that `{"profile": null}` in storage crashed the page, and a property now feeds arbitrary JSON to the loader.
 
 ## 8. Kiro powers
-No powers are installed in this Kiro setup at the time of writing (`~/.kiro/powers` is empty). **TODO** check the Powers panel; use any relevant power or state that none were.
+
+None used. No powers are installed in this Kiro setup (`~/.kiro/powers` does not exist).
 
 ## 9. Experiments and things that did not work
-- First plan: an audio-only horror engine and an SMS kit. Research on 463 Devpost Kiroween projects showed both areas were already taken, so they were dropped.
-- `jsx-a11y/prefer-tag-over-role` rejected the first draft's ARIA roles (`radiogroup`, `status`, `meter`, `group`). Replaced with `fieldset`, radio inputs, `output` and `meter`.
-- A constructor parameter property in `FlashLimiter` would have broken the build under `erasableSyntaxOnly`; Vitest does not type-check, so only `tsc` or reading the tsconfig finds it.
-- A file edit was first attempted with a host Python one-liner, which the Docker-only rule forbids; it was abandoned and redone with the editor tool.
+
+- First plan: an audio-only horror engine and an SMS kit. Research on 463 Devpost Kiroween projects showed both areas were already taken, so both were dropped.
+- `jsx-a11y/prefer-tag-over-role` rejected the first draft's ARIA roles (`radiogroup`, `status`, `meter`, `group`). They were replaced with `fieldset`, radio inputs, `output` and `meter`.
+- A constructor parameter property in `FlashLimiter` would have broken the build under `erasableSyntaxOnly`. Vitest does not type-check, so only `tsc` found it.
+- A file edit was first attempted with a host Python one-liner, which the Docker-only rule forbids. It was abandoned and redone with the editor tool.
+- `make check` hung when run from a background script: `docker compose run` waited for a TTY. The Makefile now passes `-T`.
+- Agent hooks in the 0.x format (section 3) had to be migrated.
 
 ## Running log
 - 2026-11-30: Studied the 2025 winner Kiro InteractionKit's `.kiro` folder (2 specs, 3 hooks, 5 steering files, 1 MCP) and matched its depth: our `.kiro` has 7 specs, 11 steering files, 9 hooks, 2 agents, 3 MCP servers.
@@ -76,7 +98,7 @@ No powers are installed in this Kiro setup at the time of writing (`~/.kiro/powe
 - 2026-11-30: Screenshots at every stage found three real UI bugs that no unit test could: (1) the whisper text overlapped the "due now" card, so it moved into its own row; (2) the storm symbol looked like a broken "8", so it became a two-arm spiral that grows with category; (3) the packing grid, the actual game, sat below the fold on a phone, so the header, map and hint were compacted.
 - 2026-11-30: A later screenshot showed a white card with light text on the survived screen. Cause: the card background changed instantly while text colour faded over 1.2 s. Fixed by transitioning card, button and select colours together; the e2e screenshot now waits for the transition to finish.
 - 2026-11-30: Read Meta's real docs with the fetch tool before building the AI advice. The plan had assumed a Llama model, chat completions and `META_*` variables. The docs say: model `muse-spark-1.3`, Responses API at `https://api.meta.ai/v1`, variable `MODEL_API_KEY`, `reasoning.effort` cannot be `none`, and `max_output_tokens` includes reasoning tokens. Code and specs were corrected before any code was written.
-- 2026-11-30: AI advice built with 19 new tests (strict schema, output filter, caps, fallback, key isolation). Off by default (`VITE_ADVICE_ENABLED`), no live key was available, so it has not been run against the real API. Marked TODO in the spec.
+- 2026-11-30: AI advice built with 19 new tests (strict schema, output filter, caps, fallback, key isolation). Off by default (`VITE_ADVICE_ENABLED`), no live key was available, so it has not been run against the real API. Left open in the spec.
 - 2026-11-30: Added the engagement-features spec and built it: readiness ring, family emergency card, dread curve with pack marks, heartbeat with vibration, live storm watch (server proxy), native share, install button, large text, fade-in transitions (motion), confetti (canvas-confetti, loaded on demand), storm cards. 10 new property tests.
 - 2026-11-30: Checked the live NHC feed with curl before writing code: it returns JSON but no CORS header, so a browser cannot read it. Added a 5-minute caching proxy and a defensive parser; property-tested on arbitrary JSON.
 - 2026-11-30: Added axe-core audits to the browser tests. First run found two real bugs: (1) at landfall the blackout covered the header, so the language picker, brand and Calm toggle were at 1.4:1 contrast; (2) large text caused 39 px of horizontal scroll. Both fixed. All screens now pass WCAG 2.2 AA (serious and critical rules) in both modes and in four languages.
@@ -102,3 +124,6 @@ No powers are installed in this Kiro setup at the time of writing (`~/.kiro/powe
 - **Nov 30 (Flood Run rework):** Bigger maps (9/11/13), downed power lines and fallen trees that block streets, supplies to grab (+8 each), tap-to-walk with BFS pathfinding that stops before water, glowing next-step squares, a status card (steps, supplies, neighbour, time until water reaches you) and a map key. Water is slower with a head start (8/6/4 ticks). Long Night storm moves faster (40/32/24 s). 4 new property tests, 2 desktop-fit e2e tests; 123 unit/property and 24 e2e passing.
 
 - **Nov 30 (logic gaps):** Played and probed all three games. Fixed: choice cards the replay started past (Beryl starts 42 h out) were counted as missed though never shown; pressing "See what happens" at once scored 60; packing was still allowed after the storm passed; on Hard the bag could not hold all must-haves (10.9 kg vs 9 kg; 7 must-haves vs 6 slots; baby households needed 14 cells in a 12-cell bag); evacuating cut the bag below the must-haves and could drop them before decoys; Flood Run had no walking pace, so fast tapping outran any water; the bag score ignored the weight limit. 5 property tests and 1 e2e added.
+- **Nov 30 (final review):** Ran the three review agents (safety, accessibility, code) as parallel Kiro sub-agents on the whole codebase. Safety found 1 blocker (no disclaimer rendered anywhere) and 9 should-fix items; accessibility found 4 blockers (no sound control in two games, thunder in Gentle mode, Flood Run map unreadable by screen readers) and 20 should-fix items; code review found 11 bugs (background tab skipped the whole replay, heartbeat re-fired on every dread change, stale bag on replay, plan ticks wiped, corrupt storage blanked the page, audio contexts never closed, and more). Fixed: header Sound switch on every screen, disclaimer on the start screen and "not a forecast" in the Long Night HUD, the disclaimer first in the plan notes, Flood Run square descriptions for screen readers, focus management, 44 px targets, corrected frozen-food and candle claims, shelter verdicts that defer to officials, OpenStreetMap lookups rounded to about 1 km, a stricter dose filter, validated saved state, CI deploy token only in the deploy job, `api/` type-checked. 4 new properties (saved state, whispers, square descriptions, spelled-out doses) and 2 new browser checks. 132 unit/property and 26 browser tests pass.
+- **Nov 30 (Kiro config):** Checked every `.kiro` format against kiro.dev with Kiro's introspect agent. The hooks used the legacy IDE 0.x format, so they were rewritten as v1 JSON, with 4 new command hooks (secret guard before commits and after saves, tests after core edits, `make check` after spec tasks). The on-demand check became the `full-check` skill, and a `submission-check` skill was added. Agents moved from `allowedTools` to `tools` + `permissions` with writes denied, and the code reviewer was saved as a third agent. Steering and specs were brought back in line with the code (structure, sound, disclaimer placement, translation register).
+- **Nov 30 (cleanup):** Removed 11 unused images (1.4 MB that every offline install downloaded) and dead exports. `make add` no longer writes `node_modules` onto the host, and the host copy it had left behind was deleted.

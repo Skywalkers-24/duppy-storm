@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run unit and property tests after core logic changes",
+      "description": "src/core is pure logic with fast-check properties. After the agent edits it (or a test), run Vitest in Docker and hand the result, including any minimal counterexample, back to the agent.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(src/core/.*\\.ts|tests/(unit|property)/.*\\.ts)$",
+      "action": { "type": "command", "command": "make test 2>&1 | tail -40" },
+      "timeout": 300
+    }
+  ]
+}

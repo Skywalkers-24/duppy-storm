@@ -6,7 +6,7 @@ A stack of full-screen, pointer-transparent layers sits over the replay screen. 
 ## Architecture
 ```
 ┌───────────────────────────── Replay screen ─────────────────────────────┐
-│ z 30  Header (language, Calm switch)  ·  Footer (disclaimer)            │
+│ z 30  Header (language, Sound, Calm)  ·  Disclaimer on the start screen  │
 │ z 22  Whisper                                                           │
 │ z 21  HUD · controls · "due now" · packing grid                         │
 │ z 20  Flashlight / blackout overlay        (landfall; <=45% in Calm)    │

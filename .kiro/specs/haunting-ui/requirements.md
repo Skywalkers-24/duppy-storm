@@ -62,6 +62,9 @@ The Haunting UI is the Costume Contest entry: an interface that changes from a c
 3. WHILE Calm mode is on THEN the interface SHALL NOT show lightning, shake, cracks, the blackout above 50% opacity, the drone or thunder, and SHALL cap wind volume at about one fifth of normal
 4. THE interface SHALL NOT flash more than three times in any one second in any mode
 5. THE interface SHALL disable all animation and transitions under `prefers-reduced-motion`
+   (including `::before` and `::after` pseudo-elements)
+6. THE header SHALL show a Sound switch on every screen, and WHEN it is off THEN no wind, drone, thunder, knock, heartbeat or tap sound SHALL play (WCAG 1.4.2)
+7. WHILE Calm mode is on THEN thunder, knocks and the heartbeat SHALL NOT play in any game, and tap sounds SHALL play at about a third of normal volume
 
 ### Requirement 6
 **User Story:** As a user with a screen reader or keyboard, I want everything to work without sight or a mouse.
@@ -72,6 +75,9 @@ The Haunting UI is the Costume Contest entry: an interface that changes from a c
 3. EVERY control SHALL have an accessible name, a visible focus ring and a touch target of at least 44 by 44 px
 4. THE map SHALL have a text label, and all its values SHALL also appear as text
 5. THE page SHALL set `<html lang>` to the chosen language and SHALL work at 320 px width
+6. WHEN the screen changes THEN focus SHALL move to the new screen heading, and WHEN a game ends THEN focus SHALL move to the result heading
+7. THE Flood Run map SHALL be described in text: the four squares around the player (with water depth) and the distance to the shelter
+8. THE mini-games SHALL be playable with a keyboard, and no single-character shortcut SHALL move the player (WCAG 2.1.4)
 
 ### Requirement 7
 **User Story:** As a maintainer, I want one design system, so that effects stay consistent.

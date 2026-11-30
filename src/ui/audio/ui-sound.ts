@@ -1,13 +1,19 @@
 /**
  * Small spooky sounds for taps, made with the Web Audio API (no audio files).
- * Kept quiet on purpose: they should add atmosphere, not startle. Gentle mode turns them off.
+ * Kept quiet on purpose: they should add atmosphere, not startle. Gentle mode plays them at a third of
+ * the volume; the Sound switch in the header turns them off.
  */
 export type UiSound = 'tap' | 'go' | 'toggle' | 'place' | 'error' | 'step' | 'win' | 'lose' | 'chime' | 'zip'
 
 /** Gentle mode plays every sound at a third of the volume instead of muting the app. */
 let volume = 1
+let muted = false
 export function setUiGentle(gentle: boolean) {
   volume = gentle ? 0.35 : 1
+}
+/** The header Sound switch: off means no UI sounds at all. */
+export function setUiMuted(off: boolean) {
+  muted = off
 }
 
 let ctx: AudioContext | null = null
@@ -67,6 +73,7 @@ function burst(c: AudioContext, filter: BiquadFilterType, from: number, to: numb
 
 /** Play one UI sound. Never throws; does nothing where Web Audio is missing. */
 export function playUi(kind: UiSound): void {
+  if (muted) return
   try {
     const c = audio()
     if (!c) return

@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react'
+import { Download, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { LANGS } from '../../i18n'
 import type { Lang } from '../../core/types'
@@ -9,7 +9,7 @@ interface InstallEvent extends Event {
 }
 
 export function Header() {
-  const { t, lang, calm, set, screen, go } = useApp()
+  const { t, lang, calm, sound, set, screen, go } = useApp()
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null)
 
   useEffect(() => {
@@ -40,6 +40,11 @@ export function Header() {
             ))}
           </select>
         </label>
+        {/* One Sound switch for the whole app (WCAG 1.4.2): wind, thunder, heartbeat and tap sounds. */}
+        <button type="button" className="btn ghost small sound-toggle" aria-pressed={sound} aria-label={t("sound.label")} onClick={() => set({ sound: !sound })}>
+          {sound ? <Volume2 aria-hidden size={18} /> : <VolumeX aria-hidden size={18} />}
+          <span className="sound-text">{t('sound.label')}</span>
+        </button>
         <label className="toggle">
           <input type="checkbox" checked={calm} title={t('calm.toggle')} aria-label={t('calm.toggle')} onChange={(e) => set({ calm: e.target.checked })} />
           <span>{t('calm.label')}</span>
@@ -61,11 +66,8 @@ export function Header() {
   )
 }
 
-export function Footer() {
+/** "Not an official warning" (safety.md rule 1). Shown on the start screen and as the first plan note. */
+export function Disclaimer() {
   const { t } = useApp()
-  return (
-    <footer className="disclaimer" role="note">
-      {t('disclaimer')}
-    </footer>
-  )
+  return <p className="disclaimer-note">{t('disclaimer')}</p>
 }

@@ -111,7 +111,8 @@ export function generatePlan(input: HouseholdProfile, horizonDays: number = g('h
   if (p.pets > 0) evacuation.push('pet_shelter')
 
   const documents = ['id_copies', 'insurance', 'bank_records', 'waterproof_bag', 'digital_copies']
-  const notes = ['follow_authorities', 'not_official']
+  // The disclaimer is always the first note (safety.md rule 1).
+  const notes = ['not_official', 'follow_authorities']
 
   return { people, horizonDays: days, kit, timeline, evacuation, documents, notes }
 }

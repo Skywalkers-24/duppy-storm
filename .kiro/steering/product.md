@@ -17,10 +17,13 @@ Kiroween 2026 **Costume Contest**: "a haunting user interface that's polished an
 Every spooky effect must do a job: show urgency, draw attention to something missing, or make a lesson stick. Decoration alone is not enough.
 
 ## Core loop
-1. Pick a place and a real storm ("What if Maria hit here?").
-2. Answer 9 short questions about the household.
-3. Watch the real storm track approach on a map. Pack critical items before landfall. The UI gets darker, louder and more haunted as dread rises.
-4. See what was missing, then get the full plan (kit, timeline, shelter, documents).
+1. A haunted intro, then pick a place and a real storm ("What if Maria hit here?").
+2. Pick a game and a difficulty (Easy, Normal, Duppy):
+   - **The Long Night**: the real storm track approaches on a map. Pack must-haves before landfall, answer timed choice cards (real steps mixed with myths), decide to shelter or evacuate, survive surprise events. The UI gets darker, louder and more haunted as dread rises.
+   - **Duppy's Bag**: a packing puzzle. Items are shapes with real weights; the bag is always too small.
+   - **Flood Run**: lead the family through a flooding village to the shelter, low roads first.
+3. Fill in the household on one screen (or "Skip: typical family"). It sizes the game and the plan.
+4. See what was missing, a dread curve and a share card, then get the full plan (kit, timeline, shelter, documents, emergency card). It works offline and prints.
 
 ## Tone
 A calm voice that gets darker. Never mock danger, never joke about real victims, never exaggerate. The horror is in the interface, not in blaming people.

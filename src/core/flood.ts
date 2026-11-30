@@ -258,3 +258,24 @@ export function pathTo(map: FloodMap, from: [number, number], to: [number, numbe
   }
   return []
 }
+
+export type SquareWord = 'edge' | 'street' | 'water' | 'rising' | 'blocked' | 'house' | 'home' | 'shelter' | 'neighbour' | 'supply' | 'sea'
+
+/**
+ * What a screen reader hears about one square next to the player. The map is drawn, not read,
+ * so this text is how a blind player finds the way. Water always wins over anything else on the square.
+ */
+export function describeSquare(map: FloodMap, x: number, y: number, tick: number, taken: readonly PickupId[] = []): { word: SquareWord; cm?: number } {
+  if (!inside(map.size, x, y)) return { word: 'edge' }
+  const tile = map.tiles[y][x]
+  if (tile === 'sea') return { word: 'sea' }
+  if (tile === 'hazard') return { word: 'blocked' }
+  if (tile === 'house') return { word: 'house' }
+  if (tile === 'shelter') return { word: 'shelter' }
+  if (isFlooded(map, x, y, tick)) return { word: 'water', cm: depthCm(map, x, y, tick) }
+  if (tile === 'neighbour') return { word: 'neighbour' }
+  if (tile === 'home') return { word: 'home' }
+  if (map.pickups.some((p) => p.x === x && p.y === y && !taken.includes(p.id))) return { word: 'supply' }
+  if (risingSoon(map, x, y, tick)) return { word: 'rising' }
+  return { word: 'street' }
+}

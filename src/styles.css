@@ -14,7 +14,7 @@ body {
 .topbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 16px; position: relative; z-index: 30; }
 .brand { font-family: var(--font-spooky); font-size: 1.1rem; }
 .topbar-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-.toggle { display: flex; gap: 8px; align-items: center; font-size: .9rem; max-width: 22rem; }
+.toggle { display: flex; gap: 8px; align-items: center; font-size: .9rem; max-width: 22rem; min-height: 44px; }
 .toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
 select { font: inherit; min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 2px solid var(--accent); background: var(--card); color: var(--fg); max-width: 100%; }
 .screen { max-width: 760px; margin: 0 auto; padding: 8px 16px 96px; display: flex; flex-direction: column; gap: 16px; position: relative; }
@@ -39,6 +39,8 @@ select { font: inherit; min-height: 44px; padding: 6px 10px; border-radius: 10px
 .count { font: 700 3rem var(--font-spooky); min-width: 3ch; text-align: center; }
 .progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .disclaimer { max-width: 760px; margin: 0 auto; padding: 12px 16px 24px; font-size: .85rem; color: var(--muted); position: relative; z-index: 30; }
+.disclaimer-note { font-size: .875rem; color: var(--muted); margin: 0; }
+.sound-toggle[aria-pressed="false"] { opacity: .85; }
 .list { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 6px; }
 .group { border: 0; margin: 0 0 12px; } .group legend { font-weight: 700; padding: 0 6px; }
 .check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; min-height: 44px; }
@@ -85,7 +87,7 @@ select { font: inherit; min-height: 44px; padding: 6px 10px; border-radius: 10px
 /* Survived */
 .survived.ok .title { color: var(--accent); }
 html[data-calm='true'] .start .title, html[data-calm='true'] .pack.haunt, html[data-calm='true'] .storm-spin, html[data-calm='true'] .tremble .map, html[data-calm='true'] .tremble .pack-grid { animation: none; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); } }
 @keyframes tremble { 0%,100% { transform: translate(0,0); } 25% { transform: translate(1px,-1px); } 75% { transform: translate(-1px,1px); } }
@@ -474,7 +476,7 @@ dialog.decision::backdrop { background: rgba(4,6,7,.7); backdrop-filter: blur(3p
 .plan .group { padding: 12px 14px; }
 .plan .group legend { float: left; width: 100%; padding: 0; margin: 0 0 4px; font-weight: 800; font-size: .95rem; color: var(--fg); }
 .plan .group legend + * { clear: both; }
-.plan .check { padding: 6px 0; min-height: 40px; }
+.plan .check { padding: 6px 0; min-height: 44px; }
 .plan .check small { font-size: .78rem; }
 .plan section[aria-labelledby='kit-h'] > .h2 { margin: 0; }
 @media (min-width: 1024px) and (min-height: 600px) {
@@ -512,7 +514,7 @@ dialog.decision::backdrop { background: rgba(4,6,7,.7); backdrop-filter: blur(3p
   .replay { grid-template-areas: 'hud pack' 'map pack' 'controls pack' 'whisper pack' 'due pack'; grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
   .replay > .card { overflow-y: auto; }
   .replay .pack-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-  .replay .pack { min-height: 42px; padding: 4px 8px; gap: 6px; }
+  .replay .pack { min-height: 44px; padding: 4px 8px; gap: 6px; }
   .replay .pack-text > span { font-size: .8rem; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .replay .pack-text small { font-size: .72rem; }
   .replay .pack-icon { width: 28px; height: 28px; }
@@ -615,7 +617,7 @@ html[data-calm='true'] .t-sea, html[data-calm='true'] .tile.wet { animation: non
 .choice-card { position: relative; z-index: 21; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 2px solid var(--accent); }
 .choice-head { margin: 0 0 8px; font-size: .95rem; }
 .choice-options { display: flex; flex-wrap: wrap; gap: 6px; }
-.choice { min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 2px solid color-mix(in srgb, var(--fg) 25%, transparent); background: transparent; color: var(--fg); font: 700 .85rem var(--font); cursor: pointer; text-align: left; }
+.choice { min-height: 44px; padding: 6px 12px; border-radius: 999px; border: 2px solid color-mix(in srgb, var(--fg) 25%, transparent); background: transparent; color: var(--fg); font: 700 .85rem var(--font); cursor: pointer; text-align: left; }
 .choice.right { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .choice.trap { background: #ff9484; color: #1a0503; border-color: #ff9484; }
 .choice-why { margin: 6px 0 0; font-size: .85rem; }
@@ -699,6 +701,7 @@ html[data-calm='true'] .tile-svg .waves, html[data-calm='true'] .tile-svg .risin
 @keyframes glow { 50% { box-shadow: inset 0 0 0 3px rgba(184,242,162,.35); } }
 html[data-calm='true'] .flood-map .tile.can-go::after { animation: none; }
 .tile-svg .spark { animation: spark .5s steps(2) infinite; }
+html[data-calm="true"] .tile-svg .spark { animation: none; }
 @keyframes spark { 50% { opacity: .2; } }
 .flood-side { gap: 12px; align-items: stretch; min-width: 0; }
 .flood-status { display: flex; flex-direction: column; gap: 12px; }
@@ -726,3 +729,7 @@ html[data-calm='true'] .flood-map .tile.can-go::after { animation: none; }
 .flood-status .dpad .btn.round { width: 52px; height: 52px; min-height: 52px; }
 .flood-status .dpad-row { gap: 44px; }
 .flood-status .dpad { gap: 2px; }
+/* Focus moves to the new screen heading on navigation; show the ring only for keyboard users. */
+#main h1:focus:not(:focus-visible) { outline: none; }
+/* Phones: the Sound switch is icon-only (its name stays in aria-label) so the header keeps to two rows. */
+@media (max-width: 520px) { .sound-toggle { min-width: 44px; padding: 6px 10px; } .sound-toggle .sound-text { display: none; } }

@@ -109,7 +109,10 @@ export function Survived() {
     c?.toBlob((blob) => {
       if (!blob) return void download()
       const file = new File([blob], 'duppy-storm.png', { type: 'image/png' })
-      if (navigator.canShare?.({ files: [file] })) void navigator.share({ files: [file], title: t('app.title'), text: `${title}. ${score}` }).catch(() => undefined)
+      if (navigator.canShare?.({ files: [file] })) void navigator.share({ files: [file], title: t('app.title'), text: `${title}. ${score}` }).catch((e: unknown) => {
+            // A cancelled share is fine. Anything else (Safari drops the tap after the async draw) falls back to a download.
+            if (!(e instanceof DOMException && e.name === 'AbortError')) void download()
+          })
       else void download()
     })
   }

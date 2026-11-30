@@ -8,6 +8,8 @@ export type Screen = 'intro' | 'start' | 'games' | 'questions' | 'replay' | 'bag
 export interface Persisted {
   lang: Lang
   calm: boolean
+  /** The header Sound switch. Audio still waits for a tap (browser rule). */
+  sound: boolean
   placeId: string
   custom: LatLon | null
   /** Place name for the custom location (OpenStreetMap), if it could be looked up. */
@@ -66,6 +68,3 @@ export function useApp(): AppCtx {
   if (!v) throw new Error('useApp outside provider')
   return v
 }
-
-/** Set once the intro has been entered on this device. */
-export const INTRO_SEEN_KEY = 'duppy.introSeen'

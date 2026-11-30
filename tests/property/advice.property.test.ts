@@ -88,6 +88,9 @@ describe('advice output filter (properties)', () => {
   it('rejects links, doses, empty, too long and non-strings', () => {
     fc.assert(fc.property(clean, (s) => !checkOutput(`${s} https://example.com`) && !checkOutput(`${s} www.example.com`)))
     fc.assert(fc.property(clean, fc.integer({ min: 1, max: 999 }), (s, n) => !checkOutput(`${s} ${n}mg`) && !checkOutput(`${s} ${n} ml`)))
+    // Spelled-out units and pill counts are doses too (found by the safety-reviewer agent).
+    const units = fc.constantFrom('milligrams', 'mcg', 'tablets', 'pills', 'capsules', 'doses', 'millilitres')
+    fc.assert(fc.property(clean, fc.integer({ min: 1, max: 999 }), units, (s, n, u) => !checkOutput(`${s} take ${n} ${u}`)))
     fc.assert(fc.property(fc.integer({ min: 1201, max: 3000 }), (n) => !checkOutput('a'.repeat(n))))
     expect(checkOutput('')).toBe(false)
     expect(checkOutput('   ')).toBe(false)

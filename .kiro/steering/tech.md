@@ -27,7 +27,7 @@ The host has no required Node or Python. Docker lives at `/Applications/Docker.a
 | `make check` | lint + test + build |
 | `make e2e` | Playwright + axe in `mcr.microsoft.com/playwright`; flow, Calm mode, large text and WCAG audits; screenshots to `e2e-artifacts/` |
 | `make storms` | Rebuild storm tracks from NOAA HURDAT2 (Python 3.14 container) |
-| `make add PKG="name"` | Add a dependency in a throwaway container, then rebuild the image |
+| `make add PKG="name"` | Update `package.json` and the lock file in a throwaway container (no host `node_modules`), then rebuild the image |
 
 Source folders are bind-mounted into the container. After changing config outside `src`, `tests`, `scripts`, `public`, run `make image`.
 

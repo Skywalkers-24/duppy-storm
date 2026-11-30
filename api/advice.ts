@@ -14,6 +14,8 @@ import {
   validateRequest,
 } from '../src/core/advice'
 
+// Caps and cache live in memory per function instance. Parallel or restarted instances each get their own,
+// so AI_DAILY_CAP is a per-instance ceiling: also set a spend limit with the model provider.
 const cache = new AdviceCache(500)
 const cap = new DailyCap(Number(process.env.AI_DAILY_CAP ?? 200))
 const limiter = new RateLimiter(5)
@@ -35,7 +37,8 @@ export async function POST(request: Request): Promise<Response> {
   const cached = cache.get(key)
   if (cached) return json({ source: 'cache', text: cached })
 
-  const client = (request.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim()
+  // Vercel sets x-vercel-forwarded-for itself; a client cannot spoof it. Other headers are fallbacks for local runs.
+  const client = (request.headers.get('x-vercel-forwarded-for') ?? request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim()
   const now = Date.now()
   const apiKey = process.env.MODEL_API_KEY
   if (!apiKey || !limiter.tryTake(client, now) || !cap.tryTake(now)) return json({ source: 'template' })

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Rebuild storm tracks when the script changes",
+      "description": "When build_storms.py changes, rebuild the real HURDAT2 tracks in Docker and re-run the storm replay tests.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)scripts/build_storms\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "scripts/build_storms.py was just edited.\n\n1. Run `make storms` (Python 3.14 in Docker, standard library only). Never run python on the host.\n2. Check src/data/storms/index.json lists the expected storms and that every JSON has a source containing 'HURDAT2'.\n3. Run `make test` and confirm tests/unit/storm.test.ts passes (every storm replays at every place with a direct hit at the closest point).\n4. If the NOAA URL changed, look up the current file name on https://www.nhc.noaa.gov/data/ with the fetch MCP server. Never invent track coordinates. If the download fails, report it instead of making data up.\n5. Report storms, point counts and peak winds."
+      }
+    }
+  ]
+}

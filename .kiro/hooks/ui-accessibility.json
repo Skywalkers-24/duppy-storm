@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Accessibility check on UI changes",
+      "description": "When a UI component, effect or the stylesheet changes, check Gentle mode, flash limits, sound control, semantics and touch targets, then run lint in Docker.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(src/ui/.*\\.tsx|src/styles\\.css)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A UI file was just saved. Follow .kiro/steering/accessibility.md and .kiro/steering/haunting-ui-design.md.\n\nCheck the change:\n1. Any new animation, flash, shake or overlay is switched off in Gentle mode (html[data-calm='true']) and under prefers-reduced-motion (remember ::before and ::after).\n2. Lightning or any flash goes through FlashLimiter (max 3 per second). No CSS blink faster than that outside Gentle mode.\n3. Any ongoing sound respects the header Sound switch (`sound` in the app context); thunder, knocks, drone and heartbeat never play in Gentle mode.\n4. Native elements instead of ARIA roles (fieldset/legend, input radio, output, meter, progress).\n5. Every control has an accessible name and a touch target of at least 44px. Hidden controls leave the tab order.\n6. Information shown only on a drawn map or by colour also exists as text.\n7. No colours hard-coded outside themes.ts (map, flood tiles and share card excepted).\n8. The effect has a job (see the stage table). If not, say so.\n\nThen run `make lint` in Docker and fix anything it reports. Summarise what you checked and changed."
+      }
+    }
+  ]
+}

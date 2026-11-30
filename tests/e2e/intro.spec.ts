@@ -56,7 +56,7 @@ test.describe('desktop', () => {
   })
 })
 
-test("every tap makes a small spooky sound, also (more quietly) in gentle mode", async ({ page }) => {
+test("every tap makes a small spooky sound, more quietly in gentle mode, and none with Sound off", async ({ page }) => {
   await page.goto("/?intro=0")
   const count = () => page.evaluate(() => Number(document.documentElement.dataset.uiSounds ?? 0))
   await page.getByRole("button", { name: "Begin" }).click()
@@ -66,4 +66,10 @@ test("every tap makes a small spooky sound, also (more quietly) in gentle mode",
   const before = await count()
   await page.getByRole("radio", { name: /Normal/ }).check({ force: true })
   expect(await count()).toBeGreaterThan(before)
+  // The header Sound switch turns every sound off.
+  await page.getByRole("button", { name: "Sound", exact: true }).click()
+  await expect(page.getByRole("button", { name: "Sound", exact: true })).toHaveAttribute("aria-pressed", "false")
+  const muted = await count()
+  await page.getByRole("radio", { name: /Easy/ }).check({ force: true })
+  expect(await count()).toBe(muted)
 })

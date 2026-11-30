@@ -12,12 +12,12 @@
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
 - [x] 4. Add print styles
   - _Requirements: 6.1, 6.2_
-- [ ] 5. Extract storage helpers into `src/core/storage.ts`
-  - Pure `parseState(raw, defaults)` so it can be tested without a DOM
+- [x] 5. Extract storage helpers
+  - Pure `sanitize(raw, defaults)` in `src/ui/persist.ts` (it needs the UI state type), tested without a DOM
   - _Requirements: 3.3, 3.4_
-- [ ] 5.1 Write property tests for state loading
-  - **Property 2: Defaults** for any JSON value or garbage string
-  - **Property 3: Storage failure** with a throwing store
+- [x] 5.1 Write property tests for state loading
+  - **Property 2: Defaults** for any JSON value: `tests/property/robustness.property.test.ts`
+- [ ] 5.2 **Property 3: Storage failure** with a throwing store (covered by try/catch in `load()`, not yet property-tested)
   - **Validates: Requirements 3.3, 3.4**
 - [x] 6. End-to-end offline test
   - Wait for the service worker, go offline, reload, expect the plan; record every request and fail on a foreign origin

@@ -6,7 +6,7 @@ const BASE = import.meta.env.BASE_URL
 export const img = (file: string) => `${BASE}img/${file}`
 
 /** Responsive scene: 960 px (precached for offline) and 1600 px (cached on first use). */
-export const scene = (name: 'hero-calm' | 'hero-haunted' | 'hero-sunrise') => ({
+export const scene = (name: 'hero-calm' | 'hero-haunted') => ({
   src: img(`${name}-960.webp`),
   srcSet: `${img(`${name}-960.webp`)} 960w, ${img(`${name}-1600.webp`)} 1600w`,
 })

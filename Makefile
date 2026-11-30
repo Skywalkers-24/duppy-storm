@@ -5,13 +5,16 @@ C = $(DOCKER) compose
 
 .PHONY: image dev test lint build check add lock clean
 image: ; $(C) build
-dev:   ; $(C) up dev
-test:  ; $(C) run --rm test
-lint:  ; $(C) run --rm lint
-build: ; $(C) run --rm build
+# --renew-anon-volumes: pick up new dependencies after make add (node_modules lives in an anonymous volume).
+dev:   ; $(C) up --renew-anon-volumes dev
+# -T: no TTY, so the targets also work from scripts, hooks and CI without hanging.
+test:  ; $(C) run --rm -T test
+lint:  ; $(C) run --rm -T lint
+build: ; $(C) run --rm -T build
 check: lint test build
 # make add PKG="zustand" or make add PKG="-D some-dev-pkg"
-add:   ; $(DOCKER) run --rm -v "$(PWD)":/app -w /app node:26-alpine npm install $(PKG) --no-audit --no-fund && $(C) build
+# Only package.json and package-lock.json change on the host; node_modules is rebuilt inside the image.
+add:   ; $(DOCKER) run --rm -v "$(PWD)":/app -w /app node:26-alpine npm install $(PKG) --package-lock-only --no-audit --no-fund && $(C) build
 lock:  ; $(DOCKER) run --rm -v "$(PWD)":/app -w /app node:26-alpine npm install --package-lock-only --no-audit --no-fund
 clean: ; $(C) down --rmi local --volumes --remove-orphans
 # Rebuild storm tracks from NOAA HURDAT2 (Python 3.14 in Docker, stdlib only)

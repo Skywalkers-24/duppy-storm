@@ -24,8 +24,14 @@ export const GUIDANCE = {
   mealsPerPersonPerDay: { value: 3, source: 'Planning assumption', illustrative: true },
   petWaterLitersPerDay: { value: 1, source: 'Planning assumption per pet', illustrative: true },
   batteriesPerFlashlight: { value: 4, source: 'Planning assumption', illustrative: true },
-  babySuppliesPerBabyPerDay: { value: 1, source: `${READY} (infant formula, bottles, diapers)`, illustrative: true },
-  medicationDays: { value: 7, source: `${READY} (prescription medications)`, illustrative: true },
+  babySuppliesPerBabyPerDay: {
+    value: 1,
+    source: `Planning assumption (one day pack per baby per day). The items come from ${READY} (infant formula, bottles, diapers); Ready.gov gives no quantity.`,
+    illustrative: true,
+  },
+  medicationDays: {
+    value: 7,
+    source: `Planning assumption matching the 7-day horizon. The item comes from ${READY} (prescription medications); Ready.gov gives no number of days.`,
+    illustrative: true,
+  },
 } as const satisfies Record<string, Guidance>
-
-export type GuidanceKey = keyof typeof GUIDANCE

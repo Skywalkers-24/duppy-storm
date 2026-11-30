@@ -35,6 +35,7 @@ Status: built and tested without a live key. The app is complete without it. It 
   - **Validates: Requirements 6.1, 6.2, 6.3**
 - [ ] 7. Safety review
   - Run the `safety-reviewer` agent on the system prompt and 3 sample outputs per language (needs a live key for real samples)
+  - Partial, 2026-11-30: prompt, request validation and output filter reviewed; the filter now also rejects spelled-out doses and pill counts. Real samples still need a live key.
   - _Requirements: 5.3_
 - [ ] 8. Deploy and cap
   - Set `MODEL_API_KEY`, `AI_DAILY_CAP` and `VITE_ADVICE_ENABLED=true` on the host; check the template fallback once by removing the key; check real output once in each language

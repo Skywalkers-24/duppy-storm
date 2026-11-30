@@ -27,6 +27,11 @@ export function RainCanvas({ dread, calm }: { dread: number; calm: boolean }) {
       while (drops.length < target) drops.push({ x: Math.random() * canvas.width, y: -20, l: 10 + Math.random() * 18, v: 8 + Math.random() * 10 })
       if (drops.length > target) drops = drops.slice(0, target)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
+      if (drops.length === 0) {
+        // No rain at this dread: keep checking, but skip the drawing work.
+        raf = requestAnimationFrame(frame)
+        return
+      }
       ctx.strokeStyle = `rgba(190,215,225,${0.15 + 0.3 * d})`
       ctx.lineWidth = 1
       const slant = (calm ? 0.1 : 0.15 + 0.6 * d) * 10
@@ -64,20 +69,31 @@ export function Lightning({ stage, calm, running, onThunder }: { stage: Stage; c
   const active = !calm && running && (stage === 'terror' || stage === 'landfall')
   useEffect(() => {
     if (!active) return
-    let timer: number
+    // Every timer is tracked, so leaving the screen cancels a pending flash-off or thunder.
+    const timers = new Set<number>()
+    const later = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id)
+        fn()
+      }, ms)
+      timers.add(id)
+    }
     const schedule = () => {
       const wait = (stage === 'landfall' ? 1800 : 3500) + Math.random() * 3500
-      timer = window.setTimeout(() => {
+      later(() => {
         if (limiter.current.tryFlash(performance.now())) {
           setFlash(true)
-          window.setTimeout(() => setFlash(false), 140)
-          window.setTimeout(() => cb.current(), 350 + Math.random() * 900)
+          later(() => setFlash(false), 140)
+          later(() => cb.current(), 350 + Math.random() * 900)
         }
         schedule()
       }, wait)
     }
     schedule()
-    return () => window.clearTimeout(timer)
+    return () => {
+      for (const id of timers) window.clearTimeout(id)
+      setFlash(false)
+    }
   }, [active, stage])
   return <div className={`fx fx-flash${flash ? ' on' : ''}`} aria-hidden="true" />
 }

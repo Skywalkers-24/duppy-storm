@@ -1,7 +1,7 @@
 import { RotateCw } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { bagItems, bagSettingsFor, bagKg, canPlace, fitsWeight, scoreBag, sizeOf, type BagItem, type Placement } from '../../core/bag'
+import { bagItems, bagSettingsFor, bagKg, canPlace, fitsWeight, occupancy, scoreBag, sizeOf, type BagItem, type Placement } from '../../core/bag'
 import { rng } from '../../core/game'
 import type { Key } from '../../i18n'
 import { img } from '../assets'
@@ -38,7 +38,7 @@ function Shape({ w, h }: { w: number; h: number }) {
  * R or the Rotate button turns the item. The storm timer is off in gentle mode.
  */
 export function Bag() {
-  const { t, go, plan, difficulty, calm, saveResult, best } = useApp()
+  const { t, go, plan, difficulty, calm, sound, saveResult, best } = useApp()
   const { cols, rows, seconds, maxKg } = useMemo(() => bagSettingsFor(plan, difficulty), [plan, difficulty])
   const [seed, setSeed] = useState(() => Date.now() >>> 0)
   const items = useMemo(() => bagItems(plan, difficulty, rng(seed)), [plan, difficulty, seed])
@@ -48,7 +48,9 @@ export function Bag() {
   const [hover, setHover] = useState<[number, number] | null>(null)
   const [phase, setPhase] = useState<Phase>('ready')
   const [left, setLeft] = useState(seconds)
-  const [msg, setMsg] = useState<string | null>(null)
+  // Messages are stored as keys, so switching language mid-game re-translates them.
+  const [msg, setMsg] = useState<{ k: Key; v?: Record<string, string | number> } | null>(null)
+  const resultRef = useRef<HTMLHeadingElement>(null)
   const [prevBest, setPrevBest] = useState(-1)
   const synth = useRef(new Synth())
   const timed = !calm
@@ -72,6 +74,9 @@ export function Bag() {
   useEffect(() => {
     if (phase !== 'packing') return
     const onKey = (e: KeyboardEvent) => {
+      // Plain R only: not Ctrl/Cmd+R (reload) and not while a form control (the language list) has focus.
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
       if (e.key === 'r' || e.key === 'R') setRotated((r) => !r)
     }
     window.addEventListener('keydown', onKey)
@@ -82,7 +87,20 @@ export function Bag() {
   useEffect(() => {
     if (phase === "packing") synth.current.update(calm ? 12 : Math.round(80 * (1 - left / seconds)), calm)
   }, [phase, left, seconds, calm])
-  useEffect(() => () => synth.current.stop(), [])
+  // The header Sound switch can mute or unmute the storm mid-game.
+  useEffect(() => {
+    if (phase !== 'packing') return
+    if (sound) void synth.current.start()
+    else synth.current.stop()
+  }, [sound, phase])
+  useEffect(() => {
+    const s = synth.current
+    return () => s.dispose()
+  }, [])
+  // When the bag is zipped, move focus to the result so keyboard and screen-reader users hear it.
+  useEffect(() => {
+    if (phase === 'done') resultRef.current?.focus()
+  }, [phase])
 
   const start = async () => {
     setSeed((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)
@@ -93,6 +111,7 @@ export function Bag() {
     setMsg(null)
     setPrevBest(best[`bag:${difficulty}`] ?? -1)
     setPhase('packing')
+    if (!sound) return
     await synth.current.start()
     synth.current.update(calm ? 12 : 10, calm)
   }
@@ -107,9 +126,9 @@ export function Bag() {
   }
 
   const tryPlace = (x: number, y: number) => {
-    if (!sel) return setMsg(t('bag.pick'))
+    if (!sel) return setMsg({ k: 'bag.pick' })
     if (!fitsWeight(items, placed, sel.id, maxKg)) {
-      setMsg(t("bag.tooHeavy", { kg: sel.kg, max: maxKg }))
+      setMsg({ k: 'bag.tooHeavy', v: { kg: sel.kg, max: maxKg } })
       playUi("error")
       return
     }
@@ -120,12 +139,14 @@ export function Bag() {
       setRotated(false)
       setMsg(null)
     } else {
-      setMsg(t("bag.noFit"))
+      setMsg({ k: 'bag.noFit' })
       playUi("error")
     }
   }
 
   const ghost = sel && hover ? { ...sizeOf(sel, rotated), x: hover[0], y: hover[1], ok: canPlace(items, placed, cols, rows, sel.id, hover[0], hover[1], rotated) } : null
+  // Spaces under a placed item are hidden, so they leave the tab order (the item itself is the control).
+  const taken = occupancy(items, placed, cols, rows)
   const tray = items.filter((i) => !placed.some((p) => p.id === i.id))
   const pct = Math.round((100 * result.cellsUsed) / result.cellsTotal)
   const kg = bagKg(items, placed)
@@ -138,7 +159,9 @@ export function Bag() {
         <h1 className="q-title">{t('bag.title')}</h1>
         {phase === 'packing' && (
           <p className="game-hud">
-            {timed && <output>{t('bag.left', { s: left })}</output>}
+            {/* The countdown is plain text; only 30, 10 and 5 s are announced (a live region every second is noise). */}
+            {timed && <span>{t('bag.left', { s: left })}</span>}
+            {timed && <output className="sr-only">{left === 30 || left === 10 || left === 5 ? t('bag.left', { s: left }) : ''}</output>}
             <span>{t('bag.cells', { used: result.cellsUsed, total: result.cellsTotal })}</span>
             <span className={kgPct >= 90 ? 'heavy' : ''}>{t('bag.weight', { kg, max: maxKg })}</span>
           </p>
@@ -195,7 +218,9 @@ export function Bag() {
               {t('bag.grid')}
             </h2>
             <div className="bag-tools">
-              <output className="bag-status">{msg ?? (sel ? t('bag.selected', { item: name(sel) }) : t('bag.pick'))}</output>
+              <output className="bag-status">
+                {msg ? t(msg.k, msg.v) : sel ? (ghost ? `${t(ghost.ok ? 'bag.fitsHere' : 'bag.noFitHere')} · ${name(sel)}` : t('bag.selected', { item: name(sel) })) : t('bag.pick')}
+              </output>
               <button type="button" className="btn ghost" onClick={() => setRotated((r) => !r)} disabled={!sel}>
                 <RotateCw aria-hidden size={18} /> {t('bag.rotate')}
               </button>
@@ -211,6 +236,7 @@ export function Bag() {
                     className="bag-cell"
                     style={{ gridColumn: x + 1, gridRow: y + 1 }}
                     aria-label={t('bag.space', { x: x + 1, y: y + 1 })}
+                    tabIndex={taken[y]?.[x] ? -1 : undefined}
                     onPointerEnter={() => setHover([x, y])}
                     onFocus={() => setHover([x, y])}
                     onClick={() => tryPlace(x, y)}
@@ -218,7 +244,9 @@ export function Bag() {
                 )
               })}
               {ghost && (
-                <div className={`bag-ghost ${ghost.ok ? 'ok' : 'bad'}`} style={{ gridColumn: `${ghost.x + 1} / span ${ghost.w}`, gridRow: `${ghost.y + 1} / span ${ghost.h}` }} aria-hidden="true" />
+                <div className={`bag-ghost ${ghost.ok ? 'ok' : 'bad'}`} style={{ gridColumn: `${ghost.x + 1} / span ${ghost.w}`, gridRow: `${ghost.y + 1} / span ${ghost.h}` }} aria-hidden="true">
+                  {ghost.ok ? '✓' : '✗'}
+                </div>
               )}
               {placed.map((p) => {
                 const i = items.find((x) => x.id === p.id) as BagItem
@@ -256,7 +284,7 @@ export function Bag() {
 
       {phase === 'done' && (
         <section className="card game-result" aria-labelledby="br-h">
-          <h2 id="br-h" className="title">
+          <h2 id="br-h" className="title" tabIndex={-1} ref={resultRef}>
             {t('score.title', { score: result.score })}
           </h2>
           {result.score > prevBest && <p className="best">{t('score.newBest')}</p>}

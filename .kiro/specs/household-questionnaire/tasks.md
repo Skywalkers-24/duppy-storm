@@ -19,4 +19,4 @@
 - [ ] 6. Keyboard and screen-reader pass
   - **Property 5: Keyboard only** (Playwright `keyboard.press`); check with a screen reader on a phone
   - **Validates: Requirements 3.1, 3.2, 3.3**
-- [ ] 7. Checkpoint: `make check` and `make e2e` pass
+- [x] 7. Checkpoint: `make check` and `make e2e` pass

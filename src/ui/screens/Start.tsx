@@ -1,10 +1,11 @@
 import { motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { categoryFor } from '../../core/dread'
 import { fetchLiveStorms, type LiveResult } from '../../core/storms-live'
 import { fetchPlaceName, formatCoords } from '../../core/place-name'
 import { PLACES } from '../../data/locations'
 import { RUNGS, STORMS } from '../../data/storms'
+import { Disclaimer } from '../components/Header'
 import { useApp } from '../ctx'
 import { img, scene } from "../assets"
 
@@ -26,6 +27,8 @@ export function Start() {
     }
   }, [])
 
+  // Only the latest tap may name the place (a slow reply must not rename a newer location).
+  const lookup = useRef(0)
   const locate = () => {
     if (!navigator.geolocation) return setMsg(t('start.locationDenied'))
     setMsg(t('start.locating'))
@@ -33,7 +36,8 @@ export function Start() {
       (pos) => {
         const c = { lat: pos.coords.latitude, lon: pos.coords.longitude }
         set({ custom: c, customName: null })
-        void fetchPlaceName(c.lat, c.lon, lang).then((name) => name && set({ customName: name }))
+        const id = ++lookup.current
+        void fetchPlaceName(c.lat, c.lon, lang).then((name) => name && id === lookup.current && set({ customName: name }))
         setMsg('')
       },
       () => setMsg(t('start.locationDenied')),
@@ -73,7 +77,11 @@ export function Start() {
       <div className="card stack">
         <label className="field">
           <span>{t('start.where')}</span>
-          <select value={custom ? 'custom' : placeId} onChange={(e) => e.target.value !== 'custom' && set({ placeId: e.target.value, custom: null, customName: null })}>
+          <select value={custom ? 'custom' : placeId} onChange={(e) => {
+            if (e.target.value === 'custom') return
+            lookup.current++
+            set({ placeId: e.target.value, custom: null, customName: null })
+          }}>
             {custom && (
               <option value="custom">
                 📍 {customName ? `${customName} (${formatCoords(custom.lat, custom.lon)})` : formatCoords(custom.lat, custom.lon)}
@@ -113,6 +121,7 @@ export function Start() {
           </div>
         </fieldset>
         <p className="muted">{t('start.whatif', { name: storm.name, year: storm.year })}</p>
+        <Disclaimer />
         <div className="row start-actions">
           <motion.button type="button" className="btn primary big" whileTap={{ scale: 0.97 }} onClick={() => go('games')}>
             {t('start.begin')}

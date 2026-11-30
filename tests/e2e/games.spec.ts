@@ -70,6 +70,9 @@ test('Flood Run: move with the keys; the water ends the run if you stand still',
   await page.getByRole('button', { name: 'Play: Flood Run' }).click()
   await page.getByRole('button', { name: 'Leave the house' }).click()
   await expect(page.locator('.flood-stats output')).toHaveText('0')
+  // Screen readers get the four squares around the player in words, and the distance to the shelter.
+  await expect(page.locator('.flood-layout [aria-live]')).toContainText(/North: .+\. East: .+\. South: .+\. West: .+\./)
+  await expect(page.locator('.flood-layout [aria-live]')).toContainText(/The shelter is \d+ squares away/)
   for (const k of ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowUp']) await page.keyboard.press(k)
   const steps = Number((await page.locator('.flood-stats output').innerText()).replace(/\D/g, ''))
   expect(steps).toBeGreaterThan(0)

@@ -13,5 +13,3 @@ export function haversineKm(a: LatLon, b: LatLon): number {
     Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2
   return 2 * R_KM * Math.asin(Math.min(1, Math.sqrt(h)))
 }
-
-export const kmToMiles = (km: number) => km * 0.621371

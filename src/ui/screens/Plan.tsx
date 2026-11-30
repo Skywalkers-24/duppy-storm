@@ -12,7 +12,7 @@ import { KitIcon } from "../components/KitIcon"
 const ORDER: KitCategory[] = ['water', 'food', 'health', 'light', 'tools', 'baby', 'pets', 'comfort']
 
 export function Plan() {
-  const { t, go, plan, ticked, toggleTick, profile, lang, card, set } = useApp()
+  const { t, go, plan, ticked, toggleTick, profile, lang, card, set, setNextGame } = useApp()
   const pct = readiness(plan, ticked)
   const setCard = (field: keyof EmergencyCard, value: string) => set({ card: { ...card, [field]: value.slice(0, 200) } })
   const [advice, setAdvice] = useState<{ key: string; text: string } | null>(null)
@@ -44,7 +44,11 @@ export function Plan() {
         <button type="button" className="btn ghost" onClick={() => go('replay')}>
           {t('plan.replay')}
         </button>
-        <button type="button" className="btn ghost" onClick={() => go('questions')}>
+        <button type="button" className="btn ghost" onClick={() => {
+          // The household form leads into a game; from the plan that is always The Long Night.
+          setNextGame('night')
+          go('questions')
+        }}>
           {t('plan.edit')}
         </button>
       </div>

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Integrate new plan items everywhere",
+      "description": "When plan.ts changes, make sure every new kit, timeline, evacuation, document or note id has translations, an icon, test coverage and a spec entry.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/core/plan\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "src/core/plan.ts was just edited. Skip this if only comments changed.\n\n1. Find every id used in kit, timeline, evacuation, documents and notes.\n2. For each id make sure en.ts, es.ts, fr.ts and nl.ts have the matching key: kit.<id>, step.<id>, evac.<id>, doc.<id>, note.<id>. Add any that are missing. Every kit id also needs an icon (tests/unit/assets.test.ts).\n3. If a new rule was added (for example a new household condition), add or update a property test in tests/property/plan.property.test.ts that states the rule for ALL profiles, not one example.\n4. Keep 'not_official' as the first note (safety.md rule 1).\n5. Update .kiro/specs/plan-generator/requirements.md and design.md so the spec matches the code.\n6. Run `make test` in Docker. Report the ids you added and the properties you wrote."
+      }
+    }
+  ]
+}

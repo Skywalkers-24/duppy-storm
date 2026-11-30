@@ -100,7 +100,8 @@ export function checkOutput(text: unknown): text is string {
   const t = text.trim()
   if (t.length === 0 || t.length > MAX_ADVICE_CHARS) return false
   if (/https?:|www\./i.test(t)) return false
-  if (/\d+\s?(mg|ml)\b/i.test(t)) return false
+  // Doses in any unit or spelled out ("500 mg", "2 tablets", "10 milligrams"): the prompt forbids them, this is the last guard.
+  if (/\d+\s?(mg|mcg|µg|ml|milligrams?|micrograms?|millilit(er|re)s?|tablets?|pills?|capsules?|doses?|units?)\b/i.test(t)) return false
   return true
 }
 
@@ -171,6 +172,8 @@ export class RateLimiter {
     this.max = max
   }
   tryTake(key: string, nowMs: number): boolean {
+    // Forget idle clients now and then, so the map cannot grow with every IP ever seen.
+    if (this.hits.size > 1000) for (const [k, ts] of this.hits) if (!ts.some((t) => nowMs - t < 60_000)) this.hits.delete(k)
     const recent = (this.hits.get(key) ?? []).filter((t) => nowMs - t < 60_000)
     if (recent.length >= this.max) {
       this.hits.set(key, recent)
