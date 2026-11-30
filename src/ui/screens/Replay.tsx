@@ -53,10 +53,11 @@ export function Replay() {
   const settings = DIFFICULTIES[difficulty]
   const [progress, setProgress] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [sound, setSound] = useState(false)
+  // Sound is on by default. Browsers only let audio play after a tap, so it starts on the first tap if it could not start at once.
+  const [sound, setSound] = useState(true)
   const [muted, setMuted] = useState(false)
   const startSound = async () => {
-    if (muted || sound) return
+    if (muted) return
     await synth.current.start()
     setSound(true)
   }
@@ -112,6 +113,23 @@ export function Replay() {
   useEffect(() => {
     setStage(stage)
   }, [stage, setStage])
+  const mutedRef = useRef(muted)
+  useEffect(() => {
+    mutedRef.current = muted
+  }, [muted])
+  useEffect(() => {
+    const s = synth.current
+    void s.start()
+    const onTap = () => {
+      if (!mutedRef.current) void s.start()
+    }
+    window.addEventListener('pointerdown', onTap, { once: true })
+    window.addEventListener('keydown', onTap, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', onTap)
+      window.removeEventListener('keydown', onTap)
+    }
+  }, [])
   useEffect(
     () => () => {
       setStage('calm')
@@ -334,13 +352,6 @@ export function Replay() {
           {placeName} · {cat > 0 ? t('replay.category', { n: cat }) : t('replay.tropical')} · {Math.round(s.kt)} kt ·{' '}
           {s.hoursToClosest >= 0 ? t('replay.eta', { h: hours }) : t('replay.etaPast', { h: hours })}
         </p>
-        <p className="household">
-          {t('replay.household', { n: plan.people })}
-          {profile.babies > 0 ? ` · 👶 ${profile.babies}` : ''}
-          {profile.pets > 0 ? ` · 🐾 ${profile.pets}` : ''}
-          {profile.medicalNeeds ? ` · 💊` : ''}
-          {profile.mobilityNeeds ? ` · ♿` : ''} · {t(`house.${profile.houseType}` as Key)}
-        </p>
         <div className="dread">
           <div className="dread-bar" aria-hidden="true">
             <div className="dread-fill" style={{ width: `${dread}%` }} />
@@ -459,6 +470,13 @@ export function Replay() {
             <output className={`bag${packed.length >= slots ? ' full' : ''}`}>{t('bag.label', { used: packed.length, max: slots })}</output>
           )}
         </div>
+        <p className="household">
+          {t('replay.household', { n: plan.people })}
+          {profile.babies > 0 ? ` · 👶 ${profile.babies}` : ''}
+          {profile.pets > 0 ? ` · 🐾 ${profile.pets}` : ''}
+          {profile.medicalNeeds ? ` · 💊` : ''}
+          {profile.mobilityNeeds ? ` · ♿` : ''} · {t(`house.${profile.houseType}` as Key)}
+        </p>
         {bagMsg ? <p className="bag-msg">{t('bag.full')}</p> : packed.length === 0 && <p className="muted">{t('replay.tap')}</p>}
         <div className="pack-grid">
           {grid.map((g) =>
