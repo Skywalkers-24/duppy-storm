@@ -10,3 +10,4 @@
 - [x] 7. Storm ladder with locks · property + e2e · _Requirements 7.1, 7.2_
 - [x] 8. Broadcast chime and zipper sounds · _Requirements 8.1_
 - [x] 9. Translations for es, fr, nl (i18n parity test)
+- [x] 10. Realism pass: Flood Run village map with water depth (`depthCm`, `risingSoon`), carry weight in Duppy's Bag (`WEIGHT_KG`, `fitsWeight`), emoji art for new decoys · `realism.property.test.ts`

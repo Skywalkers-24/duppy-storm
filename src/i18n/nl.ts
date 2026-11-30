@@ -12,7 +12,7 @@ export const nl: Dict = {
   'night.how4': 'Verrassingen testen wat je inpakte. Je score volgt als de storm voorbij is.',
   'bag.how1': 'Tik links op iets en daarna op een plek in de tas.',
   'bag.how2': 'Draai (of druk op R) om het te kantelen. Groen betekent dat het past, rood dat het niet past.',
-  'bag.how3': 'Tik op iets in de tas om het er weer uit te halen.',
+  'bag.how3': 'Je moet hem te voet dragen: let op het gewicht. Water is zwaar (1 L is 1 kg). Tik op iets in de tas om het eruit te halen.',
   'bag.how4': 'Doe de tas dicht voordat de storm komt. Onmisbare spullen leveren het meest op, nutteloze kosten punten.',
   'flood.how1': 'Beweeg met de pijltjestoetsen, de knoppen of door op een vak naast je te tikken.',
   'flood.how2': 'Het water komt uit zee. Donkere, lage wegen lopen eerst onder.',
@@ -387,4 +387,9 @@ export const nl: Dict = {
   'replay.household': '👥 {n} personen',
   'score.shelter': 'Blijven of evacueren',
   'score.decoyLessons': 'Waarom die spullen niet hielpen',
+  'bag.weight': '{kg} van {max} kg',
+  'bag.weightLabel': 'Gewicht',
+  'bag.spaceLabel': 'Ruimte',
+  'bag.tooHeavy': 'Te zwaar: dat is {kg} kg erbij en je kunt {max} kg dragen. Haal iets uit de tas.',
+  'flood.rising': 'Hier komt snel water',
 }

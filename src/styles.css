@@ -655,3 +655,37 @@ html[data-calm='true'] .quake .scene, html[data-calm='true'] .quake .map, html[d
 .shelter-note { margin: 0 0 6px; font-size: .85rem; font-weight: 700; padding-left: 8px; border-left: 4px solid var(--accent); }
 .shelter-note.trap { border-left-color: #ff9484; }
 @media (max-width: 599px) { .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Flood Run: a top-down village map ---------- */
+.flood-map { gap: 0; padding: 0; overflow: hidden; border: 4px solid #22313a; }
+.flood-map { background: #41603a; }
+.flood-map .tile { border-radius: 0; background: none; animation: none; overflow: hidden; box-shadow: none; margin: -0.5px; }
+.flood-map .t-road, .flood-map .t-home, .flood-map .t-neighbour { cursor: pointer; }
+.tile-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tile-svg .waves { animation: drift 3s linear infinite; }
+.tile-svg .rising { animation: seep 1.2s ease-in-out infinite; }
+@keyframes drift { to { transform: translateX(24px); } }
+@keyframes seep { 50% { opacity: .05; } }
+html[data-calm='true'] .tile-svg .waves, html[data-calm='true'] .tile-svg .rising { animation: none; }
+.flood-map .tile .you { inset: 12%; display: flex; align-items: center; justify-content: center; font-size: clamp(14px, 3.2vmin, 30px); background: #fff; border: 3px solid #ff6b5b; box-shadow: 0 0 0 3px rgba(0,0,0,.35), 0 0 14px rgba(255,107,91,.9); z-index: 2; }
+.flood-legend .lg { width: 18px; text-align: center; }
+.swatch.low { background: #4a4c4f; box-shadow: inset -5px -4px 0 #5f86a3; }
+.swatch.rise { background: #64676b; box-shadow: inset 0 0 0 20px rgba(79,143,191,.4); }
+.swatch.wet { background: #1d5d8a; }
+
+/* ---------- Duppy's Bag: a real backpack with weight ---------- */
+.tray-item { grid-template-columns: auto 1fr auto; }
+.tray-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tray-name small { font-weight: 600; color: var(--muted); font-size: .7rem; }
+.game-hud .heavy { color: #ff9484; }
+.bag-grid { position: relative; border-radius: 34px 34px 22px 22px; padding: 26px 14px 14px; background:
+  repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 6px),
+  linear-gradient(160deg, #4a5a3a, #2b3622); border: 4px solid #1e2618; }
+.bag-grid::before { content: ''; position: absolute; left: 12%; right: 12%; top: 9px; height: 6px; border-radius: 3px; background: repeating-linear-gradient(90deg, #c9b48f 0 4px, #6d5f45 4px 7px); }
+.bag-grid::after { content: ''; position: absolute; left: 50%; top: -22px; width: 70px; height: 24px; transform: translateX(-50%); border: 6px solid #1e2618; border-bottom: none; border-radius: 30px 30px 0 0; }
+.bag-cell { border-color: rgba(255,255,255,.12); background: rgba(0,0,0,.18); }
+.bag-meters { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; font-size: .8rem; font-weight: 700; }
+.bag-fill.kg > div { background: #f4b942; }
+.bag-fill.kg.heavy > div { background: #ff9484; }
+.emoji-icon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; flex: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+.pack-icon.emoji-icon { font-size: 30px; } .replay .pack-icon.emoji-icon { font-size: 22px; }

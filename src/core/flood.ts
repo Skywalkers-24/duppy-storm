@@ -168,3 +168,20 @@ export function scoreFlood(map: FloodMap, r: { reached: boolean; drowned: boolea
   const score = Math.max(10, Math.min(100, 100 - 4 * extra + (r.helpedNeighbour ? 15 : 0)))
   return { ...r, score }
 }
+
+/**
+ * Floodwater depth in cm on a square at this tick: 0 while dry, then 15 cm more each tick, up to 120 cm.
+ * 15 cm (six inches) of moving water can knock an adult down; 30 cm (one foot) can carry a car away (Ready.gov).
+ */
+export function depthCm(map: FloodMap, x: number, y: number, tick: number): number {
+  if (map.tiles[y]?.[x] === 'sea') return 120
+  const at = map.floodAt[y]?.[x] ?? Infinity
+  if (!Number.isFinite(at) || tick < at) return 0
+  return Math.min(120, 15 * (Math.floor(tick - at) + 1))
+}
+
+/** Water reaches this dry square within `ticks` ticks. */
+export const risingSoon = (map: FloodMap, x: number, y: number, tick: number, ticks = 2) => {
+  const at = map.floodAt[y]?.[x] ?? Infinity
+  return Number.isFinite(at) && tick < at && at - tick <= ticks
+}

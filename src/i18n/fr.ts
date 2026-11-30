@@ -12,7 +12,7 @@ export const fr: Dict = {
   'night.how4': 'Les surprises testent ce que vous avez rangé. Votre score arrive une fois la tempête passée.',
   'bag.how1': 'Touchez un objet à gauche, puis un espace du sac.',
   'bag.how2': 'Tournez (ou appuyez sur R) pour le pivoter. Vert : ça rentre. Rouge : non.',
-  'bag.how3': 'Touchez un objet dans le sac pour le retirer.',
+  'bag.how3': 'Vous devez le porter à pied : surveillez le poids. L’eau est lourde (1 L pèse 1 kg). Touchez un objet dans le sac pour le retirer.',
   'bag.how4': 'Fermez le sac avant la tempête. L’indispensable rapporte le plus, l’inutile coûte des points.',
   'flood.how1': 'Déplacez-vous avec les flèches, les boutons, ou en touchant une case voisine.',
   'flood.how2': 'L’eau arrive de la mer. Les rues basses, plus sombres, sont inondées en premier.',
@@ -387,4 +387,9 @@ export const fr: Dict = {
   'replay.household': '👥 {n} personnes',
   'score.shelter': 'Rester ou évacuer',
   'score.decoyLessons': 'Pourquoi ces objets n’ont pas aidé',
+  'bag.weight': '{kg} sur {max} kg',
+  'bag.weightLabel': 'Poids',
+  'bag.spaceLabel': 'Place',
+  'bag.tooHeavy': 'Trop lourd : cela ajoute {kg} kg et vous pouvez porter {max} kg. Retirez quelque chose.',
+  'flood.rising': 'L’eau arrive bientôt ici',
 }

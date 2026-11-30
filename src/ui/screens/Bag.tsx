@@ -1,7 +1,7 @@
 import { RotateCw } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BAG_SETTINGS, bagItems, canPlace, scoreBag, sizeOf, type BagItem, type Placement } from '../../core/bag'
+import { BAG_SETTINGS, bagItems, bagKg, canPlace, fitsWeight, scoreBag, sizeOf, type BagItem, type Placement } from '../../core/bag'
 import { rng } from '../../core/game'
 import type { Key } from '../../i18n'
 import { img } from '../assets'
@@ -39,7 +39,7 @@ function Shape({ w, h }: { w: number; h: number }) {
  */
 export function Bag() {
   const { t, go, plan, difficulty, calm, saveResult, best } = useApp()
-  const { cols, rows, seconds } = BAG_SETTINGS[difficulty]
+  const { cols, rows, seconds, maxKg } = BAG_SETTINGS[difficulty]
   const [seed, setSeed] = useState(() => Date.now() >>> 0)
   const items = useMemo(() => bagItems(plan, difficulty, rng(seed)), [plan, difficulty, seed])
   const [placed, setPlaced] = useState<Placement[]>([])
@@ -108,6 +108,11 @@ export function Bag() {
 
   const tryPlace = (x: number, y: number) => {
     if (!sel) return setMsg(t('bag.pick'))
+    if (!fitsWeight(items, placed, sel.id, maxKg)) {
+      setMsg(t("bag.tooHeavy", { kg: sel.kg, max: maxKg }))
+      playUi("error")
+      return
+    }
     if (canPlace(items, placed, cols, rows, sel.id, x, y, rotated)) {
       setPlaced((p) => [...p, { id: sel.id, x, y, rotated }])
       playUi("place")
@@ -123,6 +128,8 @@ export function Bag() {
   const ghost = sel && hover ? { ...sizeOf(sel, rotated), x: hover[0], y: hover[1], ok: canPlace(items, placed, cols, rows, sel.id, hover[0], hover[1], rotated) } : null
   const tray = items.filter((i) => !placed.some((p) => p.id === i.id))
   const pct = Math.round((100 * result.cellsUsed) / result.cellsTotal)
+  const kg = bagKg(items, placed)
+  const kgPct = Math.min(100, Math.round((100 * kg) / maxKg))
 
   return (
     <main className="screen bag-screen" id="main">
@@ -133,6 +140,7 @@ export function Bag() {
           <p className="game-hud">
             {timed && <output>{t('bag.left', { s: left })}</output>}
             <span>{t('bag.cells', { used: result.cellsUsed, total: result.cellsTotal })}</span>
+            <span className={kgPct >= 90 ? 'heavy' : ''}>{t('bag.weight', { kg, max: maxKg })}</span>
           </p>
         )}
       </div>
@@ -172,7 +180,10 @@ export function Bag() {
                   }}
                 >
                   <ItemIcon item={i} size={36} />
-                  <span>{name(i)}</span>
+                  <span className="tray-name">
+                    {name(i)}
+                    <small>{i.kg} kg</small>
+                  </span>
                   <Shape {...sizeOf(i, selected === i.id && rotated)} />
                 </button>
               ))}
@@ -230,8 +241,11 @@ export function Bag() {
                 )
               })}
             </div>
-            <div className="bag-fill" aria-hidden="true">
-              <div style={{ width: `${pct}%` }} />
+            <div className="bag-meters" aria-hidden="true">
+              <span>{t('bag.spaceLabel')}</span>
+              <div className="bag-fill"><div style={{ width: `${pct}%` }} /></div>
+              <span>{t('bag.weightLabel')}</span>
+              <div className={`bag-fill kg${kgPct >= 90 ? ' heavy' : ''}`}><div style={{ width: `${kgPct}%` }} /></div>
             </div>
             <button type="button" className="btn primary big" onClick={finish}>
               {t('bag.zip')}

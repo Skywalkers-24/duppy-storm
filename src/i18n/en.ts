@@ -10,7 +10,7 @@ export const en = {
   'night.how4': 'Surprises test what you packed. Your score comes when the storm has passed.',
   'bag.how1': 'Tap a thing on the left, then tap a space in the bag.',
   'bag.how2': 'Rotate (or press R) to turn it. A green outline means it fits, red means it does not.',
-  'bag.how3': 'Tap something in the bag to take it out again.',
+  'bag.how3': 'You have to carry it on foot: watch the weight. Water is heavy (1 L is 1 kg). Tap something in the bag to take it out.',
   'bag.how4': 'Zip the bag before the storm arrives. Must-haves score most, useless things cost points.',
   'flood.how1': 'Move with the arrow keys, the buttons, or by tapping a square next to you.',
   'flood.how2': 'Water comes in from the sea. Darker low roads flood first.',
@@ -385,6 +385,11 @@ export const en = {
   'replay.household': '👥 {n} people',
   'score.shelter': 'Shelter or evacuate',
   'score.decoyLessons': 'Why those things did not help',
+  'bag.weight': '{kg} of {max} kg',
+  'bag.weightLabel': 'Weight',
+  'bag.spaceLabel': 'Space',
+  'bag.tooHeavy': 'Too heavy: that adds {kg} kg and you can carry {max} kg. Take something out.',
+  'flood.rising': 'Water rising here soon',
 } as const
 
 export type Dict = Record<keyof typeof en, string>

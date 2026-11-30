@@ -12,12 +12,14 @@ export interface BagSettings {
   /** Seconds until the storm arrives; the gentle mode has no timer. */
   seconds: number
   decoys: number
+  /** Most weight one adult can carry on foot to a shelter, in kg. */
+  maxKg: number
 }
 
 export const BAG_SETTINGS: Record<Difficulty, BagSettings> = {
-  easy: { cols: 5, rows: 4, seconds: 90, decoys: 2 },
-  normal: { cols: 4, rows: 4, seconds: 60, decoys: 4 },
-  hard: { cols: 4, rows: 3, seconds: 40, decoys: 6 },
+  easy: { cols: 5, rows: 4, seconds: 90, decoys: 2, maxKg: 15 },
+  normal: { cols: 4, rows: 4, seconds: 60, decoys: 4, maxKg: 12 },
+  hard: { cols: 4, rows: 3, seconds: 40, decoys: 6, maxKg: 9 },
 }
 
 /** Width x height in bag cells. Unlisted items are 1 x 1. */
@@ -41,6 +43,20 @@ const SHAPES: Record<string, [number, number]> = {
   garden_hose: [2, 2],
 }
 
+/**
+ * Rough real weights in kg of what goes in a go bag (1 L of water weighs 1 kg). The bag version of each
+ * item is what one person can carry: water is a 6 L pack, food is three days of cans.
+ */
+export const WEIGHT_KG: Record<string, number> = {
+  water: 6, food: 3, can_opener: 0.2, first_aid: 0.8, sanitation: 1, dust_masks: 0.1, flashlights: 0.5, batteries: 0.4,
+  radio: 0.6, power_bank: 0.4, whistle: 0.05, plastic_tape: 0.8, wrench: 0.4, matches: 0.05, cash: 0.05, maps: 0.1,
+  blankets: 1.5, clothes: 1.5, hygiene: 0.8, spare_glasses: 0.1, mess_kit: 0.6, fire_extinguisher: 2.5, paper_pencil: 0.1,
+  medicine: 0.3, cold_chain: 1.5, baby_supplies: 2, pet_food: 2, pet_water: 3, pet_carrier: 2, mobility_backup: 2,
+  tv: 9, game_console: 2.5, perfume: 0.3, glass_vase: 1.5, garden_hose: 3, hair_dryer: 0.8, laptop: 2, frozen_food: 3,
+  candles: 0.6, charcoal_grill: 5,
+}
+export const weightOf = (id: string) => WEIGHT_KG[id] ?? 0.5
+
 const VALUE = { critical: 10, high: 6, normal: 3 } as const
 export const DECOY_PENALTY = 4
 
@@ -51,6 +67,7 @@ export interface BagItem {
   h: number
   value: number
   critical: boolean
+  kg: number
 }
 
 export interface Placement {
@@ -66,13 +83,13 @@ export const sizeOf = (item: BagItem, rotated: boolean) => (rotated ? { w: item.
 export function bagItems(plan: Plan, difficulty: Difficulty, rand: () => number): BagItem[] {
   const kit = plan.kit.map((k) => {
     const [w, h] = SHAPES[k.id] ?? [1, 1]
-    return { id: k.id, kind: 'kit' as const, w, h, value: VALUE[k.priority], critical: k.priority === 'critical' }
+    return { id: k.id, kind: 'kit' as const, w, h, value: VALUE[k.priority], critical: k.priority === 'critical', kg: weightOf(k.id) }
   })
   const decoys = shuffle(DECOYS, rand)
     .slice(0, BAG_SETTINGS[difficulty].decoys)
     .map((id) => {
       const [w, h] = SHAPES[id] ?? [1, 1]
-      return { id, kind: 'decoy' as const, w, h, value: 0, critical: false }
+      return { id, kind: 'decoy' as const, w, h, value: 0, critical: false, kg: weightOf(id) }
     })
   return shuffle([...kit, ...decoys], rand)
 }
@@ -154,3 +171,13 @@ export function scoreBag(items: readonly BagItem[], placed: readonly Placement[]
     missingCritical: critical.filter((i) => !packedIds.has(i.id)).map((i) => i.id),
   }
 }
+
+/** Total weight of what is in the bag, in kg (one decimal). */
+export function bagKg(items: readonly BagItem[], placed: readonly Placement[]): number {
+  const kg = placed.reduce((s, p) => s + (items.find((i) => i.id === p.id)?.kg ?? 0), 0)
+  return Math.round(kg * 10) / 10
+}
+
+/** True when adding this item keeps the bag light enough to carry. */
+export const fitsWeight = (items: readonly BagItem[], placed: readonly Placement[], id: string, maxKg: number) =>
+  placed.reduce((s, p) => s + (items.find((i) => i.id === p.id)?.kg ?? 0), 0) + (items.find((i) => i.id === id)?.kg ?? 0) <= maxKg + 1e-9

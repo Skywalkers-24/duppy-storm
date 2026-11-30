@@ -1,4 +1,4 @@
-import { CookingPot, FireExtinguisher, Flame, Glasses, Laptop, NotebookPen, Package, Droplets, Snowflake, Utensils, type LucideIcon } from 'lucide-react'
+import { FireExtinguisher, Glasses, NotebookPen, Package, Droplets, Utensils, type LucideIcon } from 'lucide-react'
 import { img, kitIcon } from '../assets'
 
 const LUCIDE: Record<string, LucideIcon> = {
@@ -21,20 +21,20 @@ export function KitIcon({ id, size, className }: { id: string; size: number; cla
   )
 }
 
-/** Decoys without painted art (the tempting trade-offs) use a Lucide icon. */
-const DECOY_LUCIDE: Record<string, LucideIcon> = {
-  laptop: Laptop,
-  frozen_food: Snowflake,
-  candles: Flame,
-  charcoal_grill: CookingPot,
+/** Decoys without painted art use a colour emoji, which sits closer to the painted icons than a line icon. */
+const DECOY_EMOJI: Record<string, string> = {
+  laptop: '💻',
+  frozen_food: '🧊',
+  candles: '🕯️',
+  charcoal_grill: '🔥',
 }
 
 export function DecoyIcon({ id, size, className }: { id: string; size: number; className?: string }) {
-  const Icon = DECOY_LUCIDE[id]
-  if (!Icon) return <img className={className} src={img(`decoy-${id.replace(/_/g, '-')}.webp`)} alt="" width={size} height={size} loading="lazy" />
+  const emoji = DECOY_EMOJI[id]
+  if (!emoji) return <img className={className} src={img(`decoy-${id.replace(/_/g, '-')}.webp`)} alt="" width={size} height={size} loading="lazy" />
   return (
-    <span className={`${className ?? ''} lucide-kit`} style={{ width: size, height: size }} aria-hidden="true">
-      <Icon size={Math.round(size * 0.62)} strokeWidth={1.8} />
+    <span className={`${className ?? ''} emoji-icon`} style={className ? undefined : { width: size, height: size, fontSize: Math.round(size * 0.72) }} aria-hidden="true">
+      {emoji}
     </span>
   )
 }

@@ -1,6 +1,7 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, HeartHandshake, Home } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FLOOD_SETTINGS, buildFloodMap, isFlooded, scoreFlood, walkable } from '../../core/flood'
+import { FLOOD_SETTINGS, buildFloodMap, depthCm, isFlooded, risingSoon, scoreFlood, walkable } from '../../core/flood'
+import { FloodTile } from '../components/FloodTile'
 import { rng } from '../../core/game'
 import { img } from '../assets'
 import { Synth } from '../audio/synth'
@@ -130,12 +131,8 @@ export function Flood() {
   }
 
   const result = end ? scoreFlood(map, { reached: end === 'won', drowned: end !== 'won', steps, helpedNeighbour: helped }) : null
-  const tileClass = (x: number, y: number) => {
-    const tile = map.tiles[y][x]
-    const wet = tile !== 'shelter' && isFlooded(map, x, y, tick)
-    const low = walkable(tile) && map.height[y][x] <= 1
-    return `tile t-${tile}${wet ? ' wet' : ''}${low && !wet ? ' low' : ''}`
-  }
+  const isStreet = (x: number, y: number) => x >= 0 && y >= 0 && x < n && y < n && walkable(map.tiles[y][x])
+  const tileClass = (x: number, y: number) => `tile t-${map.tiles[y][x]}${map.tiles[y][x] !== 'shelter' && isFlooded(map, x, y, tick) ? ' wet' : ''}`
 
   return (
     <main className="screen flood-screen" id="main">
@@ -174,10 +171,18 @@ export function Flood() {
                   // Tapping a neighbouring square is a shortcut for the arrow buttons, which stay the accessible way to move.
                   // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
                   <div key={`${x},${y}`} className={tileClass(x, y)} onClick={() => adj && move(x - pos[0], y - pos[1])}>
-                    {tile === 'home' && <Home aria-hidden size={18} />}
-                    {tile === 'shelter' && <Building2 aria-hidden size={18} />}
-                    {tile === 'neighbour' && <HeartHandshake aria-hidden size={18} className={helped ? 'helped' : ''} />}
-                    {here && <span className="you" />}
+                    <FloodTile
+                      tile={tile}
+                      x={x}
+                      y={y}
+                      height={map.height[y][x]}
+                      links={[isStreet(x, y - 1), isStreet(x + 1, y), isStreet(x, y + 1), isStreet(x - 1, y)]}
+                      depthCm={tile === 'shelter' ? 0 : depthCm(map, x, y, tick)}
+                      rising={walkable(tile) && tile !== 'shelter' && risingSoon(map, x, y, tick)}
+                      showDepth={adj && walkable(tile)}
+                      helped={helped}
+                    />
+                    {here && <span className="you">🚶</span>}
                   </div>
                 )
               }),
@@ -204,11 +209,13 @@ export function Flood() {
               </div>
             )}
             <ul className="flood-legend">
-              <li><span className="swatch t-home" /> {t('flood.home')}</li>
-              <li><span className="swatch t-shelter" /> {t('flood.shelter')}</li>
+              <li><span className="lg">🚶</span> {t('flood.you')}</li>
+              <li><span className="lg">🏠</span> {t('flood.home')}</li>
+              <li><span className="lg">🏫</span> {t('flood.shelter')}</li>
+              {map.neighbour && <li><span className="lg">👵</span> {t('flood.neighbourTile')}</li>}
               <li><span className="swatch low" /> {t('flood.low')}</li>
+              <li><span className="swatch rise" /> {t('flood.rising')}</li>
               <li><span className="swatch wet" /> {t('flood.water')}</li>
-              {map.neighbour && <li><span className="swatch t-neighbour" /> {t('flood.neighbourTile')}</li>}
             </ul>
 
             {phase === 'done' && result && (

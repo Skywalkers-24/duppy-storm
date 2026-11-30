@@ -12,7 +12,7 @@ export const es: Dict = {
   'night.how4': 'Las sorpresas ponen a prueba lo que guardaste. Tu puntuación llega cuando pasa la tormenta.',
   'bag.how1': 'Toca una cosa a la izquierda y luego un espacio de la bolsa.',
   'bag.how2': 'Gira (o pulsa R) para voltearla. Verde significa que cabe, rojo que no.',
-  'bag.how3': 'Toca algo de la bolsa para sacarlo otra vez.',
+  'bag.how3': 'Tienes que cargarla a pie: vigila el peso. El agua pesa (1 L es 1 kg). Toca algo de la bolsa para sacarlo.',
   'bag.how4': 'Cierra la bolsa antes de que llegue la tormenta. Lo imprescindible suma más y lo inútil resta.',
   'flood.how1': 'Muévete con las flechas, los botones o tocando una casilla junto a ti.',
   'flood.how2': 'El agua entra desde el mar. Las calles bajas, más oscuras, se inundan primero.',
@@ -387,4 +387,9 @@ export const es: Dict = {
   'replay.household': '👥 {n} personas',
   'score.shelter': 'Quedarse o evacuar',
   'score.decoyLessons': 'Por qué esas cosas no ayudaron',
+  'bag.weight': '{kg} de {max} kg',
+  'bag.weightLabel': 'Peso',
+  'bag.spaceLabel': 'Espacio',
+  'bag.tooHeavy': 'Demasiado peso: suma {kg} kg y puedes cargar {max} kg. Saca algo.',
+  'flood.rising': 'El agua llegará aquí pronto',
 }
