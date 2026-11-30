@@ -127,17 +127,33 @@ export function occupancy(items: readonly BagItem[], placed: readonly Placement[
  * area is used (a fractional knapsack over area). Real packings can only do as well or worse,
  * so the score never goes above 100.
  */
-export function valueBound(items: readonly BagItem[], cols: number, rows: number): number {
-  let area = cols * rows
-  let total = 0
-  for (const it of [...items].filter((i) => i.value > 0).sort((a, b) => b.value / (b.w * b.h) - a.value / (a.w * a.h))) {
-    const size = it.w * it.h
-    if (area <= 0) break
-    const take = Math.min(1, area / size)
-    total += it.value * take
-    area -= size * take
+export function valueBound(items: readonly BagItem[], cols: number, rows: number, maxKg = Infinity): number {
+  // Two upper bounds, one for space and one for weight. The smaller one still bounds every real packing.
+  const fractional = (cap: number, size: (i: BagItem) => number) => {
+    let left = cap
+    let total = 0
+    for (const it of [...items].filter((i) => i.value > 0).sort((a, b) => b.value / size(b) - a.value / size(a))) {
+      if (left <= 0) break
+      const take = Math.min(1, left / size(it))
+      total += it.value * take
+      left -= size(it) * take
+    }
+    return total
   }
-  return total
+  const byArea = fractional(cols * rows, (i) => i.w * i.h)
+  return Number.isFinite(maxKg) ? Math.min(byArea, fractional(maxKg, (i) => Math.max(0.01, i.kg))) : byArea
+}
+
+/**
+ * The bag for this household: never too small or too light for the must-haves, so packing all of them
+ * is always possible (they may still be hard to fit). Extra rows and kilos only appear when needed.
+ */
+export function bagSettingsFor(plan: Plan, difficulty: Difficulty): BagSettings {
+  const base = BAG_SETTINGS[difficulty]
+  const critical = plan.kit.filter((k) => k.priority === 'critical')
+  const cells = critical.reduce((n, k) => n + (SHAPES[k.id] ?? [1, 1])[0] * (SHAPES[k.id] ?? [1, 1])[1], 0)
+  const kg = critical.reduce((n, k) => n + weightOf(k.id), 0)
+  return { ...base, rows: Math.max(base.rows, Math.ceil((cells + 1) / base.cols)), maxKg: Math.max(base.maxKg, Math.ceil(kg)) }
 }
 
 export interface BagResult {
@@ -152,11 +168,11 @@ export interface BagResult {
   missingCritical: string[]
 }
 
-export function scoreBag(items: readonly BagItem[], placed: readonly Placement[], cols: number, rows: number): BagResult {
+export function scoreBag(items: readonly BagItem[], placed: readonly Placement[], cols: number, rows: number, maxKg = Infinity): BagResult {
   const inBag = placed.map((p) => items.find((i) => i.id === p.id)).filter((i): i is BagItem => !!i)
   const decoysPacked = inBag.filter((i) => i.kind === 'decoy').length
   const value = inBag.reduce((s, i) => s + i.value, 0) - DECOY_PENALTY * decoysPacked
-  const bound = valueBound(items, cols, rows)
+  const bound = valueBound(items, cols, rows, maxKg)
   const critical = items.filter((i) => i.critical)
   const packedIds = new Set(inBag.map((i) => i.id))
   return {

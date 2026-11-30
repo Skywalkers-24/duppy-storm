@@ -405,4 +405,5 @@ export const nl: Dict = {
   'flood.key': 'Legenda',
   'flood.pickupKey': 'Spullen om te pakken',
   'flood.hazardKey': 'Kabel of boom: geblokkeerd',
+  'bag.closed': 'Te laat: de storm is boven je. Blijf binnen met wat je hebt.',
 }

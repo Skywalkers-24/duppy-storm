@@ -112,7 +112,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (id: string) => setPacked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
     [],
   )
-  const trimPacked = useCallback((n: number) => setPacked((p) => p.slice(0, Math.max(0, n))), [])
+  const trimPacked = useCallback((keep: string[]) => setPacked((p) => p.filter((id) => keep.includes(id))), [])
   const addPackMark = useCallback((p: number) => setPackMarks((m) => [...m, p]), [])
   const saveResult = useCallback((bestKeyName: string, score: number, badges: Badge[] = [], stormDone?: string) => {
     const isBest = score > (state.best[bestKeyName] ?? -1)

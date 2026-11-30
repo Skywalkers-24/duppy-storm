@@ -405,4 +405,5 @@ export const fr: Dict = {
   'flood.key': 'Légende',
   'flood.pickupKey': 'Provisions à ramasser',
   'flood.hazardKey': 'Ligne ou arbre : bloqué',
+  'bag.closed': 'Trop tard : la tempête est sur vous. Restez à l’intérieur avec ce que vous avez.',
 }

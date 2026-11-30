@@ -14,8 +14,11 @@ import { Lightning, RainCanvas } from '../effects/Effects'
 type Phase = 'ready' | 'running' | 'done'
 type End = 'won' | 'drowned' | 'caught'
 
-/** How long one auto-walk step takes when you tap a square further away. */
-const WALK_MS = 170
+/**
+ * Walking pace: about two steps per flood tick. Wading a flooded village with a family is slow,
+ * and without a pace you could outrun any water by tapping fast.
+ */
+const PACE = 0.45
 
 /**
  * Flood Run. The village is a grid; water spreads from the sea, low roads first.
@@ -41,6 +44,8 @@ export function Flood() {
   const [trail, setTrail] = useState<[number, number][]>([])
   const synth = useRef(new Synth())
   const queue = useRef<[number, number][]>([])
+  const stepMs = Math.round(tickMs * PACE)
+  const lastStep = useRef(0)
   const n = map.size
 
   const stop = useCallback(
@@ -81,6 +86,9 @@ export function Flood() {
   const move = useCallback(
     (dx: number, dy: number) => {
       if (phase !== 'running') return false
+      // One step at a time, at walking pace (small slack for timer jitter).
+      const now = performance.now()
+      if (now - lastStep.current < stepMs - 40) return false
       const [x, y] = pos
       const nx = x + dx
       const ny = y + dy
@@ -92,6 +100,7 @@ export function Flood() {
         return false
       }
       if (!walkable(tile) && tile !== 'sea') return false
+      lastStep.current = now
       const s = steps + 1
       playUi('step')
       setSteps(s)
@@ -122,7 +131,7 @@ export function Flood() {
       }
       return true
     },
-    [phase, pos, n, map, steps, tick, helped, got, calm, stop],
+    [phase, pos, n, map, steps, tick, helped, got, calm, stop, stepMs],
   )
 
   // Tap-to-walk: one step every WALK_MS. It never walks you into water: it stops and warns instead.
@@ -145,15 +154,12 @@ export function Flood() {
         playUi('error')
         return
       }
+      if (!moveRef.current(next[0] - x, next[1] - y)) return
       queue.current = queue.current.slice(1)
-      if (!moveRef.current(next[0] - x, next[1] - y)) {
-        queue.current = []
-        setTrail([])
-      }
       setTrail(queue.current)
-    }, WALK_MS)
+    }, stepMs)
     return () => window.clearInterval(id)
-  }, [phase, map])
+  }, [phase, map, stepMs])
 
   const walkTo = (x: number, y: number) => {
     if (phase !== 'running') return

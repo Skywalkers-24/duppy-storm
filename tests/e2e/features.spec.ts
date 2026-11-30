@@ -27,7 +27,9 @@ test('The Long Night: live meters, no answers shown, and the shelter-or-evacuate
   await expect(page.getByRole('heading', { name: /Radio bulletin/ })).toBeVisible({ timeout: 20_000 })
   await page.screenshot({ path: 'e2e-artifacts/features-shelter.png' })
   await page.getByRole('button', { name: /Evacuate/ }).click()
-  await expect(page.locator('.bag')).toHaveText('Bag 4 of 4')
+  // Half of 8 is 4, but the bag never drops below the 5 must-haves; the extra (cash) is left behind.
+  await expect(page.locator('.bag')).toHaveText('Bag 5 of 5')
+  await expect(page.getByRole('button', { name: /^Cash/ })).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByText('You evacuated to a public shelter.')).toBeVisible()
   await page.getByRole('button', { name: 'See what happens' }).click()
   await expect(page.locator('.final-meters')).toContainText('Shelter')
@@ -76,4 +78,16 @@ test("Duppy's Bag counts weight, and the Flood Run map is drawn as a village", a
     .poll(async () => (await page.locator('#fr-h').count()) > 0 || Number(((await page.locator('.flood-stats output').textContent()) ?? '').replace(/\D/g, '')) > 2, { timeout: 10_000 })
     .toBe(true)
   await page.screenshot({ path: 'e2e-artifacts/features-flood.png' })
+})
+
+test('The Long Night: packing closes once the storm is overhead', async ({ page }) => {
+  await page.goto('/?replaySeconds=6&intro=0&cards=0')
+  await page.getByRole('button', { name: 'Begin' }).click()
+  await page.getByRole('button', { name: 'Play: The Long Night' }).click()
+  await page.getByRole('button', { name: 'Skip: typical family' }).click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(page.locator('.hud .muted')).toContainText('since closest', { timeout: 15_000 })
+  await page.getByRole('button', { name: /^First aid/ }).click()
+  await expect(page.getByText('Too late: the storm is overhead', { exact: false })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^First aid/ })).toHaveAttribute('aria-pressed', 'false')
 })

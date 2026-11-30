@@ -403,6 +403,7 @@ export const en = {
   'flood.key': 'Map key',
   'flood.pickupKey': 'Supplies to grab',
   'flood.hazardKey': 'Power line or tree: blocked',
+  'bag.closed': 'Too late: the storm is overhead. Stay inside with what you have.',
 } as const
 
 export type Dict = Record<keyof typeof en, string>

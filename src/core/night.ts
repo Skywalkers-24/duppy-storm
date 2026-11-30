@@ -92,7 +92,19 @@ export const shelterAdvice = (p: Pick<HouseholdProfile, 'houseType'>): ShelterCh
   p.houseType === 'wood' || p.houseType === 'lowlying' ? 'go' : 'stay'
 
 /** Evacuating means carrying everything: the bag holds half as much (rounded up). */
-export const slotsAfter = (slots: number, choice: ShelterChoice | null) => (choice === 'go' && Number.isFinite(slots) ? Math.max(1, Math.ceil(slots / 2)) : slots)
+/** Evacuating halves the bag (rounded up), but never below what the must-haves need: leaving is not a punishment. */
+export const slotsAfter = (slots: number, choice: ShelterChoice | null, mustHaves = 1) =>
+  choice === 'go' && Number.isFinite(slots) ? Math.max(1, mustHaves, Math.ceil(slots / 2)) : slots
+
+/** Which packed items you keep when the bag shrinks: must-haves first, then the rest in packing order. */
+export function keepWhenTrimmed(packed: readonly string[], mustHaves: readonly string[], n: number): string[] {
+  const first = packed.filter((id) => mustHaves.includes(id))
+  const rest = packed.filter((id) => !mustHaves.includes(id))
+  return [...first, ...rest].slice(0, Math.max(0, n))
+}
+
+/** Packing closes when the storm is overhead: you cannot go shopping in the eyewall. */
+export const PACKING_CLOSES_HOURS = 0
 
 /* ------------------------------------------------------------------ */
 /* Storm ladder                                                        */

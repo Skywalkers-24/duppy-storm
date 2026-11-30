@@ -17,7 +17,7 @@ import {
   type RunRecord,
   type StormEvent,
 } from '../../core/game'
-import { METER_IDS, SHELTER_CARD_HOURS, SHELTER_DEADLINE_HOURS, meters, shelterAdvice, slotsAfter, type ShelterChoice } from '../../core/night'
+import { METER_IDS, PACKING_CLOSES_HOURS, SHELTER_CARD_HOURS, SHELTER_DEADLINE_HOURS, keepWhenTrimmed, meters, shelterAdvice, slotsAfter, type ShelterChoice } from '../../core/night'
 import { STORMS } from '../../data/storms'
 import type { Key } from '../../i18n'
 import { HowTo } from '../components/HowTo'
@@ -79,7 +79,9 @@ export function Replay() {
   const progressRef = useRef(0)
   const [eventsSeen, setEventsSeen] = useState<{ id: string; ok: boolean }[]>([])
   const [toast, setToast] = useState<Toast | null>(null)
-  const [bagMsg, setBagMsg] = useState(false)
+  const [bagMsg, setBagMsg] = useState<Key | null>(null)
+  /** Card hours that have been on screen. Cards the replay starts past are never shown, so they do not count. */
+  const [shown, setShown] = useState<number[]>([])
   /** Shelter or evacuate: null until answered; `auto` when the deadline passed without an answer. */
   const [shelterPick, setShelterPick] = useState<ShelterChoice | null>(null)
   const optionsFor = (c: DecisionCard) => cardOptions(c, settings.mythsPerCard, rng(runSeed + Math.round(c.hoursBefore * 7919)))
@@ -97,12 +99,15 @@ export function Replay() {
   // Shelter or evacuate: asked once, 24 h out. The storm keeps moving; no answer by 12 h means the roads are closed.
   const shelterAuto = shelterPick === null && cardsOn && started && s.hoursToClosest <= SHELTER_DEADLINE_HOURS
   const shelter: ShelterChoice | null = shelterAuto ? 'stay' : shelterPick
-  const slots = slotsAfter(settings.slots, shelter)
+  const mustHaveIds = plan.kit.filter((k) => k.priority === 'critical').map((k) => k.id)
+  // The bag always holds at least the must-haves, so a full score is possible on every difficulty.
+  const baseSlots = Math.max(settings.slots, mustHaveIds.length)
+  const slots = slotsAfter(baseSlots, shelter, mustHaveIds.length)
   const shelterOpen = cardsOn && started && shelter === null && s.hoursToClosest <= SHELTER_CARD_HOURS
   const shelterRight = shelterAdvice(profile)
   const chooseShelter = (c: ShelterChoice) => {
     setShelterPick(c)
-    if (c === 'go') trimPacked(slotsAfter(settings.slots, 'go'))
+    if (c === 'go') trimPacked(keepWhenTrimmed(packed, mustHaveIds, slotsAfter(baseSlots, 'go', mustHaveIds.length)))
   }
   // A broadcast chime each time a new card comes up.
   const cardKey = shelterOpen ? 'shelter' : card ? String(card.hoursBefore) : ''
@@ -139,10 +144,10 @@ export function Replay() {
   )
 
   // Refs let the animation loop read the latest values without restarting every frame.
-  const live = useRef({ events, eventsSeen, packed, sound })
+  const live = useRef({ events, eventsSeen, packed, sound, cards, shown, cardsOn })
   useEffect(() => {
-    live.current = { events, eventsSeen, packed, sound }
-  }, [events, eventsSeen, packed, sound])
+    live.current = { events, eventsSeen, packed, sound, cards, shown, cardsOn }
+  }, [events, eventsSeen, packed, sound, cards, shown, cardsOn])
 
   useEffect(() => {
     if (!running) return
@@ -158,6 +163,11 @@ export function Replay() {
       // Surprise events: the kit packed at that moment decides how it goes.
       const h = sample(replay, n).hoursToClosest
       const L = live.current
+      const due = L.cardsOn ? L.cards.filter((c) => h <= c.hoursBefore).at(-1) : undefined
+      if (due && !L.shown.includes(due.hoursBefore)) {
+        L.shown = [...L.shown, due.hoursBefore]
+        setShown(L.shown)
+      }
       const e = L.events.find((ev) => h <= ev.atHours && !L.eventsSeen.some((x) => x.id === ev.id))
       if (e) {
         const ok = L.packed.includes(e.needs)
@@ -217,6 +227,7 @@ export function Replay() {
     resetPacked()
     setRunSeed((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)
     setPicks({})
+    setShown([])
     setShelterPick(null)
     setEventsSeen([])
     setToast(null)
@@ -236,7 +247,7 @@ export function Replay() {
   // Score every card the storm has passed: steps chosen, steps missed, traps fallen for.
   const tally = useMemo(() => {
     const t = { stepsShown: 0, stepsChosen: 0, mythsShown: 0, mythsPicked: [] as string[], chosen: [] as string[] }
-    for (const c of reached) {
+    for (const c of cards.filter((x) => shown.includes(x.hoursBefore))) {
       const opts = optionsFor(c)
       const got = picks[c.hoursBefore] ?? []
       t.stepsShown += opts.filter((o) => o.kind === "step").length
@@ -247,7 +258,7 @@ export function Replay() {
     return t
     // optionsFor depends only on runSeed and settings
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reached.length, picks, runSeed, settings.mythsPerCard])
+  }, [cards, shown, picks, runSeed, settings.mythsPerCard])
 
   useEffect(() => {
     if (!toast) return
@@ -255,12 +266,19 @@ export function Replay() {
     return () => window.clearTimeout(id)
   }, [toast])
 
+  const packingClosed = started && s.hoursToClosest <= PACKING_CLOSES_HOURS
   const pack = (id: string) => {
+    if (packingClosed) {
+      setBagMsg('bag.closed')
+      playUi('error')
+      window.setTimeout(() => setBagMsg(null), 2500)
+      return
+    }
     const isIn = packed.includes(id)
     if (!isIn && packed.length >= slots) {
-      setBagMsg(true)
+      setBagMsg('bag.full')
       playUi("error")
-      window.setTimeout(() => setBagMsg(false), 2500)
+      window.setTimeout(() => setBagMsg(null), 2500)
       return
     }
     if (!isIn) {
@@ -294,16 +312,20 @@ export function Replay() {
   }, [plan.kit, decoys, runSeed])
 
   const finish = () => {
+    // Quitting early is not a free pass: cards and surprises still ahead count as missed.
+    const ahead = cardsOn ? cards.filter((c) => c.hoursBefore < s.hoursToClosest && !shown.includes(c.hoursBefore)) : []
+    const stepsAhead = ahead.reduce((n, c) => n + c.steps.length, 0)
+    const eventsAhead = events.filter((e) => e.atHours < s.hoursToClosest && !eventsSeen.some((x) => x.id === e.id)).length
     const record: RunRecord = {
       difficulty,
       stormId: storm.id,
       criticalTotal: critical.length,
       criticalPacked: critical.length - missing.length,
-      stepsShown: tally.stepsShown,
+      stepsShown: tally.stepsShown + stepsAhead,
       stepsChosen: tally.stepsChosen,
       mythsShown: tally.mythsShown,
       mythsPicked: tally.mythsPicked,
-      eventsTotal: eventsSeen.length,
+      eventsTotal: eventsSeen.length + eventsAhead,
       eventsHandled: eventsSeen.filter((e) => e.ok).length,
       decoysPacked: packed.filter((id) => (DECOYS as readonly string[]).includes(id)).length,
       finished: progress >= 0.9,
@@ -411,7 +433,7 @@ export function Replay() {
               🏠 {t('shelter.stay')}
             </button>
             <button type="button" className="choice" onClick={() => chooseShelter('go')}>
-              🚗 {t('shelter.go', { n: slotsAfter(settings.slots, 'go') })}
+              🚗 {t('shelter.go', { n: slotsAfter(baseSlots, 'go', mustHaveIds.length) })}
             </button>
           </div>
         </section>
@@ -477,7 +499,7 @@ export function Replay() {
           {profile.medicalNeeds ? ` · 💊` : ''}
           {profile.mobilityNeeds ? ` · ♿` : ''} · {t(`house.${profile.houseType}` as Key)}
         </p>
-        {bagMsg ? <p className="bag-msg">{t('bag.full')}</p> : packed.length === 0 && <p className="muted">{t('replay.tap')}</p>}
+        {bagMsg ? <p className="bag-msg">{t(bagMsg)}</p> : packed.length === 0 && <p className="muted">{t('replay.tap')}</p>}
         <div className="pack-grid">
           {grid.map((g) =>
             g.kind === 'decoy' ? (

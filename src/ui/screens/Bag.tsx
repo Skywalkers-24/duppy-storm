@@ -1,7 +1,7 @@
 import { RotateCw } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BAG_SETTINGS, bagItems, bagKg, canPlace, fitsWeight, scoreBag, sizeOf, type BagItem, type Placement } from '../../core/bag'
+import { bagItems, bagSettingsFor, bagKg, canPlace, fitsWeight, scoreBag, sizeOf, type BagItem, type Placement } from '../../core/bag'
 import { rng } from '../../core/game'
 import type { Key } from '../../i18n'
 import { img } from '../assets'
@@ -39,7 +39,7 @@ function Shape({ w, h }: { w: number; h: number }) {
  */
 export function Bag() {
   const { t, go, plan, difficulty, calm, saveResult, best } = useApp()
-  const { cols, rows, seconds, maxKg } = BAG_SETTINGS[difficulty]
+  const { cols, rows, seconds, maxKg } = useMemo(() => bagSettingsFor(plan, difficulty), [plan, difficulty])
   const [seed, setSeed] = useState(() => Date.now() >>> 0)
   const items = useMemo(() => bagItems(plan, difficulty, rng(seed)), [plan, difficulty, seed])
   const [placed, setPlaced] = useState<Placement[]>([])
@@ -54,7 +54,7 @@ export function Bag() {
   const timed = !calm
 
   const sel = items.find((i) => i.id === selected) ?? null
-  const result = scoreBag(items, placed, cols, rows)
+  const result = scoreBag(items, placed, cols, rows, maxKg)
   const name = (i: BagItem) => t((i.kind === 'decoy' ? `decoy.${i.id}` : `kit.${i.id}`) as Key)
 
   useEffect(() => {
@@ -99,11 +99,11 @@ export function Bag() {
 
   function finish() {
     playUi("zip")
-    const won = scoreBag(items, placed, cols, rows).score >= 60
+    const won = scoreBag(items, placed, cols, rows, maxKg).score >= 60
     window.setTimeout(() => playUi(won ? "win" : "lose"), 450)
     setPhase('done')
     synth.current.stop()
-    saveResult(`bag:${difficulty}`, scoreBag(items, placed, cols, rows).score)
+    saveResult(`bag:${difficulty}`, scoreBag(items, placed, cols, rows, maxKg).score)
   }
 
   const tryPlace = (x: number, y: number) => {
