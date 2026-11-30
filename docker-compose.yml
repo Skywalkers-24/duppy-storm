@@ -13,6 +13,8 @@ services:
     <<: *app
     ports: ["5173:5173"]
     command: npm run dev -- --host 0.0.0.0
+    environment:
+      VITE_POLL: "true"
   test:
     <<: *app
     command: npm test

@@ -1,6 +1,6 @@
 import { MotionConfig, motion } from 'motion/react'
 import { useEffect } from 'react'
-import { playUi, soundFor } from './ui/audio/ui-sound'
+import { playUi, setUiGentle, soundFor } from './ui/audio/ui-sound'
 import { AppProvider } from './ui/app-context'
 import { useApp } from './ui/ctx'
 import { Header } from "./ui/components/Header"
@@ -40,9 +40,9 @@ function Current() {
 
 function Screens() {
   const { screen, t, calm } = useApp()
-  // A small spooky sound on every tap (off in gentle mode). Clicks include Enter and Space on buttons.
+  // A small spooky sound on every tap (quieter in gentle mode). Clicks include Enter and Space on buttons.
   useEffect(() => {
-    if (calm) return
+    setUiGentle(calm)
     const onClick = (e: MouseEvent) => {
       const s = soundFor(e.target)
       if (s) playUi(s)

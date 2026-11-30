@@ -33,7 +33,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
       await page.waitForTimeout(400)
       await fitsWindow(page, 'replay')
       const map = await page.locator('svg.map').boundingBox()
-      const pack = await page.locator('.replay > .card').boundingBox()
+      const pack = await page.locator('.replay > section[aria-labelledby="pack-h"]').boundingBox()
       expect(map!.width, 'map is large').toBeGreaterThan(vp.width * 0.5)
       expect(pack!.x, 'packing sits beside the map').toBeGreaterThan(map!.x + map!.width - 1)
       const lastItem = await page.locator('.pack').last().boundingBox()

@@ -2,7 +2,13 @@
  * Small spooky sounds for taps, made with the Web Audio API (no audio files).
  * Kept quiet on purpose: they should add atmosphere, not startle. Gentle mode turns them off.
  */
-export type UiSound = 'tap' | 'go' | 'toggle'
+export type UiSound = 'tap' | 'go' | 'toggle' | 'place' | 'error' | 'step' | 'win' | 'lose'
+
+/** Gentle mode plays every sound at a third of the volume instead of muting the app. */
+let volume = 1
+export function setUiGentle(gentle: boolean) {
+  volume = gentle ? 0.35 : 1
+}
 
 let ctx: AudioContext | null = null
 let noise: AudioBuffer | null = null
@@ -27,7 +33,7 @@ function env(c: AudioContext, peak: number, attack: number, decay: number) {
   const g = c.createGain()
   const t = c.currentTime
   g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(peak, t + attack)
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * volume), t + attack)
   g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay)
   g.connect(c.destination)
   return g
@@ -64,7 +70,20 @@ export function playUi(kind: UiSound): void {
   try {
     const c = audio()
     if (!c) return
-    if (kind === 'go') {
+    if (kind === "place") {
+      // A zip: three quick rising scrapes.
+      for (let i = 0; i < 3; i++) window.setTimeout(() => burst(c, "bandpass", 1800, 4200, 0.05, env(c, 0.07, 0.003, 0.05)), i * 45)
+    } else if (kind === "error") {
+      tone(c, "square", 120, 80, 0.16, env(c, 0.05, 0.005, 0.16))
+    } else if (kind === "step") {
+      burst(c, "lowpass", 420, 160, 0.09, env(c, 0.08, 0.004, 0.09))
+    } else if (kind === "win") {
+      tone(c, "sine", 523, 523, 0.25, env(c, 0.06, 0.01, 0.3))
+      window.setTimeout(() => tone(c, "sine", 784, 784, 0.4, env(c, 0.06, 0.01, 0.45)), 180)
+    } else if (kind === "lose") {
+      tone(c, "sine", 330, 70, 0.9, env(c, 0.08, 0.02, 0.9))
+      burst(c, "lowpass", 900, 120, 0.8, env(c, 0.07, 0.02, 0.8))
+    } else if (kind === "go") {
       // A ghostly whoosh with a low moan under it.
       burst(c, 'bandpass', 300, 1400, 0.45, env(c, 0.09, 0.05, 0.45))
       tone(c, 'sine', 196, 147, 0.6, env(c, 0.05, 0.08, 0.55))

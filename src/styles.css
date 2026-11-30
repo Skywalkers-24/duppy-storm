@@ -250,7 +250,7 @@ html[data-calm='true'] .banner-duppy, html[data-calm='true'] .q-duppy, html[data
   .replay > .controls { grid-area: controls; flex-wrap: nowrap; }
   .replay > .whisper-row { grid-area: whisper; min-height: 1.6em; }
   .replay > .due { grid-area: due; }
-  .replay > .card { grid-area: pack; }
+  .replay > section[aria-labelledby='pack-h'] { grid-area: pack; }
   .replay .pack-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
   .replay .pack { min-height: 52px; padding: 6px 10px; }
   .replay .pack-icon { width: 34px; height: 34px; }
@@ -597,3 +597,26 @@ html[data-calm='true'] .t-sea, html[data-calm='true'] .tile.wet { animation: non
 @media (min-width: 1024px) and (min-height: 600px) {
   .bag-screen, .flood-screen { overflow: hidden; }
 }
+
+/* ---------- How to play ---------- */
+.howto .h2 { margin: 0 0 6px; }
+.howto ol { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 6px; }
+.howto li::marker { font-weight: 800; color: var(--accent); }
+.replay-howto { position: relative; z-index: 22; }
+@media (min-width: 1024px) and (min-height: 600px) {
+  .replay > .replay-howto { grid-area: map; align-self: center; justify-self: center; width: min(520px, 90%); box-shadow: 0 16px 48px rgba(0,0,0,.55); border: 2px solid var(--accent); }
+  .game-intro { flex-direction: row; align-items: center; max-width: none; gap: 24px; }
+  .game-intro > img { width: 46%; max-height: none; aspect-ratio: 4 / 3; }
+  .game-intro > .howto, .game-intro > p, .game-intro > button { flex: 1; }
+  .game-intro { flex-wrap: wrap; }
+}
+
+/* ---------- Inline choice card (the storm never stops for it) ---------- */
+.choice-card { position: relative; z-index: 21; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 2px solid var(--accent); }
+.choice-head { margin: 0 0 8px; font-size: .95rem; }
+.choice-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice { min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 2px solid color-mix(in srgb, var(--fg) 25%, transparent); background: transparent; color: var(--fg); font: 700 .85rem var(--font); cursor: pointer; text-align: left; }
+.choice.right { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.choice.trap { background: #ff9484; color: #1a0503; border-color: #ff9484; }
+.choice-why { margin: 6px 0 0; font-size: .85rem; }
+@media (min-width: 1024px) and (min-height: 600px) { .replay > .choice-card { grid-area: due; } }

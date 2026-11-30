@@ -7,6 +7,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 // BASE_PATH lets the same build run at a sub-path (GitHub Pages serves it at /duppy-storm/).
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
+  // File events do not cross the Docker bind mount on macOS, so the dev server polls instead.
+  server: { watch: process.env.VITE_POLL === 'true' ? { usePolling: true, interval: 300 } : undefined },
   plugins: [
     react(),
     VitePWA({

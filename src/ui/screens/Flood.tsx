@@ -4,7 +4,9 @@ import { FLOOD_SETTINGS, buildFloodMap, isFlooded, scoreFlood, walkable } from '
 import { rng } from '../../core/game'
 import { img } from '../assets'
 import { Synth } from '../audio/synth'
+import { HowTo } from '../components/HowTo'
 import { useApp } from '../ctx'
+import { playUi } from '../audio/ui-sound'
 import { Lightning, RainCanvas } from '../effects/Effects'
 
 type Phase = 'ready' | 'running' | 'done'
@@ -56,8 +58,11 @@ export function Flood() {
       setTick((k) => {
         const next = k + 1
         const [x, y] = posRef.current
-        if (map.tiles[y][x] !== 'shelter' && isFlooded(map, x, y, next)) stop('caught', stepsRef.current, helpedRef.current)
-        if (!calm) synth.current.update(Math.min(85, 20 + next * 2), false)
+        if (map.tiles[y][x] !== "shelter" && isFlooded(map, x, y, next)) {
+          playUi("lose")
+          stop("caught", stepsRef.current, helpedRef.current)
+        }
+        synth.current.update(calm ? 15 : Math.min(85, 20 + next * 2), calm)
         return next
       })
     }, tickMs)
@@ -75,11 +80,13 @@ export function Flood() {
       const tile = map.tiles[ny][nx]
       if (!walkable(tile) && tile !== 'sea') return
       const s = steps + 1
+      playUi("step")
       setSteps(s)
       setPos([nx, ny])
       if (tile === 'sea' || isFlooded(map, nx, ny, tick)) {
         if (!calm) synth.current.thunder()
-        return stop('drowned', s, helped)
+        playUi("lose")
+        return stop("drowned", s, helped)
       }
       let h = helped
       if (tile === 'neighbour' && !helped) {
@@ -87,7 +94,10 @@ export function Flood() {
         setHelped(true)
         if (!calm) synth.current.knock(3)
       }
-      if (tile === 'shelter') stop('won', s, h)
+      if (tile === "shelter") {
+        playUi("win")
+        stop("won", s, h)
+      }
     },
     [phase, pos, n, map, steps, tick, helped, calm, stop],
   )
@@ -116,7 +126,7 @@ export function Flood() {
     setEnd(null)
     setPrevBest(best[`flood:${difficulty}`] ?? -1)
     setPhase('running')
-    if (!calm) await synth.current.start()
+    await synth.current.start()
   }
 
   const result = end ? scoreFlood(map, { reached: end === 'won', drowned: end !== 'won', steps, helpedNeighbour: helped }) : null
@@ -144,7 +154,7 @@ export function Flood() {
       {phase === 'ready' && (
         <section className="card game-intro">
           <img src={img('intro-1-warning-960.webp')} alt="" width={960} height={540} />
-          <p>{t('flood.hint')}</p>
+          <HowTo steps={['flood.how1', 'flood.how2', 'flood.how3', 'flood.how4']} />
           {map.neighbour && <p className="muted">{t('flood.neighbourHint')}</p>}
           <button type="button" className="btn primary big" onClick={() => void start()}>
             {t('flood.start')}

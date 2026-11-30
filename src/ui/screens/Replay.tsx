@@ -8,7 +8,6 @@ import {
   bestKey,
   cardOptions,
   decisionCards,
-  dueCard,
   earnedBadges,
   pickEvents,
   rng,
@@ -20,11 +19,12 @@ import {
 } from '../../core/game'
 import { STORMS } from '../../data/storms'
 import type { Key } from '../../i18n'
-import { DecisionDialog } from '../components/DecisionDialog'
+import { HowTo } from '../components/HowTo'
 import { img } from '../assets'
 import { Synth } from '../audio/synth'
 import { loadStormMap } from '../components/load-map'
 import { useApp } from '../ctx'
+import { playUi } from '../audio/ui-sound'
 import { mascotFor, scene } from "../assets"
 import { KitIcon } from "../components/KitIcon"
 import { Cracks, Flashlight, Lightning, RainCanvas } from '../effects/Effects'
@@ -51,6 +51,12 @@ export function Replay() {
   const [progress, setProgress] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [sound, setSound] = useState(false)
+  const [muted, setMuted] = useState(false)
+  const startSound = async () => {
+    if (muted || sound) return
+    await synth.current.start()
+    setSound(true)
+  }
   const [whisperIdx, setWhisperIdx] = useState(0)
   const synth = useRef(new Synth())
   const duration = useMemo(() => replayDuration(settings.seconds), [settings.seconds])
@@ -62,11 +68,11 @@ export function Replay() {
   const cards = useMemo(() => decisionCards(plan.timeline, true), [plan.timeline])
   const events = useMemo(() => pickEvents(plan, settings.events, rng(runSeed + 1)), [plan, settings.events, runSeed])
   const decoys = useMemo(() => shuffle(DECOYS, rng(runSeed + 2)).slice(0, settings.decoys), [settings.decoys, runSeed])
-  const [answered, setAnswered] = useState<number[]>([])
+  /** What the player tapped on each choice card, keyed by the card hour. */
+  const [picks, setPicks] = useState<Record<number, string[]>>({})
   /** Cards only appear once the player has pressed Play. */
   const [started, setStarted] = useState(false)
   const progressRef = useRef(0)
-  const [tally, setTally] = useState({ stepsShown: 0, stepsChosen: 0, mythsShown: 0, mythsPicked: [] as string[], chosen: [] as string[] })
   const [eventsSeen, setEventsSeen] = useState<{ id: string; ok: boolean }[]>([])
   const [toast, setToast] = useState<Toast | null>(null)
   const [bagMsg, setBagMsg] = useState(false)
@@ -78,8 +84,10 @@ export function Replay() {
   const cat = categoryFor(s.kt)
   const done = progress >= 1
   // The decision card due now (derived, not stored): the storm waits while it is open.
-  const openCard = cardsOn && started ? (dueCard(cards, s.hoursToClosest, answered) ?? null) : null
-  const running = playing && !openCard
+  // The choice card for this moment: the latest card whose hour has been reached. The storm never stops for it.
+  const reached = cardsOn && started ? cards.filter((c) => s.hoursToClosest <= c.hoursBefore) : []
+  const card = reached.length ? reached[reached.length - 1] : null
+  const running = playing
 
   useEffect(() => {
     setStage(stage)
@@ -158,7 +166,9 @@ export function Replay() {
     if (sound) {
       synth.current.stop()
       setSound(false)
+      setMuted(true)
     } else {
+      setMuted(false)
       await synth.current.start()
       setSound(true)
     }
@@ -168,8 +178,7 @@ export function Replay() {
     historyRef.current = []
     resetPacked()
     setRunSeed((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)
-    setAnswered([])
-    setTally({ stepsShown: 0, stepsChosen: 0, mythsShown: 0, mythsPicked: [], chosen: [] })
+    setPicks({})
     setEventsSeen([])
     setToast(null)
     progressRef.current = 0
@@ -179,19 +188,27 @@ export function Replay() {
   }
 
 
-  const closeCard = (chosenSteps: string[], pickedMyths: string[]) => {
-    if (!openCard) return
-    const opts = optionsFor(openCard)
-    setTally((x) => ({
-      stepsShown: x.stepsShown + opts.filter((o) => o.kind === 'step').length,
-      stepsChosen: x.stepsChosen + chosenSteps.length,
-      mythsShown: x.mythsShown + opts.filter((o) => o.kind === 'myth').length,
-      mythsPicked: [...x.mythsPicked, ...pickedMyths],
-      chosen: [...x.chosen, ...chosenSteps],
-    }))
-    setAnswered((a) => [...a, openCard.hoursBefore])
-    setPlaying(true)
+  const pick = (hour: number, id: string, isMyth: boolean) => {
+    if ((picks[hour] ?? []).includes(id)) return
+    setPicks((p) => ({ ...p, [hour]: [...(p[hour] ?? []), id] }))
+    if (sound && isMyth) synth.current.thunder()
   }
+
+  // Score every card the storm has passed: steps chosen, steps missed, traps fallen for.
+  const tally = useMemo(() => {
+    const t = { stepsShown: 0, stepsChosen: 0, mythsShown: 0, mythsPicked: [] as string[], chosen: [] as string[] }
+    for (const c of reached) {
+      const opts = optionsFor(c)
+      const got = picks[c.hoursBefore] ?? []
+      t.stepsShown += opts.filter((o) => o.kind === "step").length
+      t.mythsShown += opts.filter((o) => o.kind === "myth").length
+      for (const o of opts) if (got.includes(o.id)) (o.kind === "step" ? t.chosen : t.mythsPicked).push(o.id)
+    }
+    t.stepsChosen = t.chosen.length
+    return t
+    // optionsFor depends only on runSeed and settings
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reached.length, picks, runSeed, settings.mythsPerCard])
 
   useEffect(() => {
     if (!toast) return
@@ -203,10 +220,14 @@ export function Replay() {
     const isIn = packed.includes(id)
     if (!isIn && packed.length >= settings.slots) {
       setBagMsg(true)
+      playUi("error")
       window.setTimeout(() => setBagMsg(false), 2500)
       return
     }
-    if (!isIn) addPackMark(progress)
+    if (!isIn) {
+      addPackMark(progress)
+      playUi("place")
+    }
     togglePacked(id)
   }
 
@@ -289,12 +310,13 @@ export function Replay() {
         <output className="sr-only">{t(`stage.${stage}` as Key)}</output>
       </div>
 
+      {!started && <HowTo className="card replay-howto" steps={["night.how1", "night.how2", "night.how3", "night.how4"]} />}
       <Suspense fallback={<div className="map map-loading" aria-hidden="true" />}>
         <StormMap replay={replay} progress={progress} label={t('replay.map')} />
       </Suspense>
 
       <div className="row controls">
-        <button type="button" className="btn primary" onClick={() => (done ? restart() : (setStarted(true), setPlaying(!playing)))}>
+        <button type="button" className="btn primary" onClick={() => { void startSound(); if (done) restart(); else { setStarted(true); setPlaying(!playing) } }}>
           {playing ? <Pause aria-hidden size={18} /> : done ? <RotateCcw aria-hidden size={18} /> : <Play aria-hidden size={18} />}{' '}
           {playing ? t('replay.pause') : done ? t('replay.restart') : t('replay.play')}
         </button>
@@ -312,10 +334,45 @@ export function Replay() {
           </span>
         )}
       </p>
-      {due && (
-        <p className="due" role="note">
-          ⏱ {t('plan.hoursBefore', { h: due.hoursBefore })}: {t(`step.${due.id}` as Key)}
-        </p>
+      {card ? (
+        <section className="choice-card" aria-labelledby="cc-h">
+          <h2 id="cc-h" className="choice-head">
+            ⏱ {card.hoursBefore < 0 ? t('event.after') : t('event.title', { h: card.hoursBefore })}
+            <span className="muted"> · {t('event.ask')}</span>
+          </h2>
+          <div className="choice-options">
+            {optionsFor(card).map((o) => {
+              const on = (picks[card.hoursBefore] ?? []).includes(o.id)
+              const verdict = on ? (o.kind === 'myth' ? 'trap' : 'right') : ''
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  className={`choice${verdict ? ` ${verdict}` : ''}`}
+                  aria-pressed={on}
+                  onClick={() => pick(card.hoursBefore, o.id, o.kind === 'myth')}
+                  title={verdict === 'trap' ? t(`myth.${o.id}.why` as Key) : undefined}
+                >
+                  {verdict === 'right' ? '✓ ' : verdict === 'trap' ? '✗ ' : ''}
+                  {t((o.kind === 'step' ? `step.${o.id}` : `myth.${o.id}`) as Key)}
+                </button>
+              )
+            })}
+          </div>
+          {optionsFor(card)
+            .filter((o) => o.kind === 'myth' && (picks[card.hoursBefore] ?? []).includes(o.id))
+            .map((o) => (
+              <p key={o.id} className="choice-why">
+                <strong>{t('event.wrong')}:</strong> {t(`myth.${o.id}.why` as Key)}
+              </p>
+            ))}
+        </section>
+      ) : (
+        due && (
+          <p className="due" role="note">
+            ⏱ {t('plan.hoursBefore', { h: due.hoursBefore })}: {t(`step.${due.id}` as Key)}
+          </p>
+        )
       )}
       <section aria-labelledby="pack-h" className="card">
         <div className="pack-head">
@@ -371,7 +428,6 @@ export function Replay() {
         </output>
       )}
 
-      {openCard && <DecisionDialog key={openCard.hoursBefore} card={openCard} options={optionsFor(openCard)} onDone={closeCard} />}
     </main>
   )
 }

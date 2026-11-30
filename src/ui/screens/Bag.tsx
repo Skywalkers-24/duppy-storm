@@ -7,7 +7,9 @@ import type { Key } from '../../i18n'
 import { img } from '../assets'
 import { Synth } from '../audio/synth'
 import { KitIcon } from '../components/KitIcon'
+import { HowTo } from '../components/HowTo'
 import { useApp } from '../ctx'
+import { playUi } from '../audio/ui-sound'
 import { RainCanvas } from '../effects/Effects'
 
 type Phase = 'ready' | 'packing' | 'done'
@@ -78,8 +80,8 @@ export function Bag() {
 
   // The storm gets louder as time runs out.
   useEffect(() => {
-    if (phase === 'packing' && timed) synth.current.update(Math.round(80 * (1 - left / seconds)), false)
-  }, [phase, left, seconds, timed])
+    if (phase === "packing") synth.current.update(calm ? 12 : Math.round(80 * (1 - left / seconds)), calm)
+  }, [phase, left, seconds, calm])
   useEffect(() => () => synth.current.stop(), [])
 
   const start = async () => {
@@ -91,10 +93,12 @@ export function Bag() {
     setMsg(null)
     setPrevBest(best[`bag:${difficulty}`] ?? -1)
     setPhase('packing')
-    if (timed) await synth.current.start()
+    await synth.current.start()
+    synth.current.update(calm ? 12 : 10, calm)
   }
 
   function finish() {
+    playUi(scoreBag(items, placed, cols, rows).score >= 60 ? "win" : "lose")
     setPhase('done')
     synth.current.stop()
     saveResult(`bag:${difficulty}`, scoreBag(items, placed, cols, rows).score)
@@ -104,10 +108,14 @@ export function Bag() {
     if (!sel) return setMsg(t('bag.pick'))
     if (canPlace(items, placed, cols, rows, sel.id, x, y, rotated)) {
       setPlaced((p) => [...p, { id: sel.id, x, y, rotated }])
+      playUi("place")
       setSelected(null)
       setRotated(false)
       setMsg(null)
-    } else setMsg(t('bag.noFit'))
+    } else {
+      setMsg(t("bag.noFit"))
+      playUi("error")
+    }
   }
 
   const ghost = sel && hover ? { ...sizeOf(sel, rotated), x: hover[0], y: hover[1], ok: canPlace(items, placed, cols, rows, sel.id, hover[0], hover[1], rotated) } : null
@@ -135,7 +143,7 @@ export function Bag() {
       {phase === 'ready' && (
         <section className="card game-intro">
           <img src={img('found-the-gaps.webp')} alt="" width={960} height={640} />
-          <p>{t('bag.hint')}</p>
+          <HowTo steps={['bag.how1', 'bag.how2', 'bag.how3', 'bag.how4']} />
           <button type="button" className="btn primary big" onClick={() => void start()}>
             {t('bag.start')}
           </button>
