@@ -5,7 +5,7 @@ import type { Badge, GameId, RunResult } from '../core/game'
 import { PLACES } from '../data/locations'
 import { STORMS } from '../data/storms'
 import { detectLang, translate } from '../i18n'
-import { Ctx, INTRO_SEEN_KEY, type AppCtx, type Persisted, type Screen } from './ctx'
+import { Ctx, type AppCtx, type Persisted, type Screen } from './ctx'
 import { applyTheme } from './themes'
 
 
@@ -20,6 +20,7 @@ function load(): Persisted {
     calm: prefersReducedMotion(),
     placeId: 'kingston',
     custom: null,
+    customName: null,
     stormId: STORMS.find((s) => s.name === 'Maria')?.id ?? STORMS[0]?.id ?? '',
     profile: DEFAULT_PROFILE,
     ticked: [],
@@ -47,14 +48,15 @@ function load(): Persisted {
 const SCREEN_KEY = 'duppy.screen'
 
 /**
- * The intro plays until it has been entered once on this device. After that a refresh returns to the
+ * The intro plays on every page load. With ?intro=0 a refresh returns to the
  * screen you were on (results fall back to the plan, because the game itself is not saved).
  * `?intro=0` skips the intro (tests, demos).
  */
 function firstScreen(): Screen {
   try {
     const skip = new URLSearchParams(window.location.search).get('intro') === '0'
-    if (!skip && !localStorage.getItem(INTRO_SEEN_KEY)) return 'intro'
+    // The intro opens the site on every page load; ?intro=0 skips it and restores the last screen.
+    if (!skip) return 'intro'
     const saved = sessionStorage.getItem(SCREEN_KEY) as Screen | null
     const hasPlan = (JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Persisted>).hasPlan === true
     if (saved === 'survived' || saved === 'plan') return hasPlan ? 'plan' : 'start'
@@ -130,7 +132,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const plan = useMemo(() => generatePlan(state.profile), [state.profile])
   const place = PLACES.find((p) => p.id === state.placeId) ?? PLACES[0]
   const user = state.custom ?? place
-  const placeName = state.custom ? `📍 ${translate(state.lang, 'start.myLocation')}` : place.name
+  const placeName = state.custom ? `📍 ${state.customName ?? translate(state.lang, 'start.myLocation')}` : place.name
   const t = useCallback<AppCtx['t']>((k, vars) => translate(state.lang, k, vars), [state.lang])
 
   const value: AppCtx = {

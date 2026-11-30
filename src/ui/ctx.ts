@@ -10,6 +10,8 @@ export interface Persisted {
   calm: boolean
   placeId: string
   custom: LatLon | null
+  /** Place name for the custom location (OpenStreetMap), if it could be looked up. */
+  customName: string | null
   stormId: string
   profile: HouseholdProfile
   ticked: string[]

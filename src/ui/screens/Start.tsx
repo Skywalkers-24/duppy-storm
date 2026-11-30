@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { categoryFor } from '../../core/dread'
 import { fetchLiveStorms, type LiveResult } from '../../core/storms-live'
+import { fetchPlaceName, formatCoords } from '../../core/place-name'
 import { PLACES } from '../../data/locations'
 import { STORMS } from '../../data/storms'
 import { useApp } from '../ctx'
@@ -10,7 +11,7 @@ import { img, scene } from "../assets"
 const LIVE_ENABLED = import.meta.env.VITE_LIVE_ENABLED === 'true'
 
 export function Start() {
-  const { t, go, set, placeId, custom, stormId, hasPlan } = useApp()
+  const { t, go, set, placeId, custom, customName, stormId, hasPlan, lang } = useApp()
   const [msg, setMsg] = useState('')
   const [live, setLive] = useState<LiveResult | null>(null)
   const storm = STORMS.find((s) => s.id === stormId) ?? STORMS[0]
@@ -30,7 +31,9 @@ export function Start() {
     setMsg(t('start.locating'))
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        set({ custom: { lat: pos.coords.latitude, lon: pos.coords.longitude } })
+        const c = { lat: pos.coords.latitude, lon: pos.coords.longitude }
+        set({ custom: c, customName: null })
+        void fetchPlaceName(c.lat, c.lon, lang).then((name) => name && set({ customName: name }))
         setMsg('')
       },
       () => setMsg(t('start.locationDenied')),
@@ -70,10 +73,10 @@ export function Start() {
       <div className="card stack">
         <label className="field">
           <span>{t('start.where')}</span>
-          <select value={custom ? 'custom' : placeId} onChange={(e) => set({ placeId: e.target.value, custom: null })}>
+          <select value={custom ? 'custom' : placeId} onChange={(e) => e.target.value !== 'custom' && set({ placeId: e.target.value, custom: null, customName: null })}>
             {custom && (
               <option value="custom">
-                📍 {custom.lat.toFixed(2)}, {custom.lon.toFixed(2)}
+                📍 {customName ? `${customName} (${formatCoords(custom.lat, custom.lon)})` : formatCoords(custom.lat, custom.lon)}
               </option>
             )}
             {PLACES.map((p) => (
@@ -87,6 +90,7 @@ export function Start() {
           {t('start.useLocation')}
         </button>
         {msg && <output className="muted">{msg}</output>}
+        {custom && customName && <p className="osm-credit">{t("start.osm")}</p>}
 
         <fieldset className="storm-pick">
           <legend className="field-label">{t('start.storm')}</legend>
@@ -105,18 +109,18 @@ export function Start() {
           </div>
         </fieldset>
         <p className="muted">{t('start.whatif', { name: storm.name, year: storm.year })}</p>
+        <div className="row start-actions">
+          <motion.button type="button" className="btn primary big" whileTap={{ scale: 0.97 }} onClick={() => go('games')}>
+            {t('start.begin')}
+          </motion.button>
+          {hasPlan && (
+            <button type="button" className="btn ghost" onClick={() => go('plan')}>
+              {t('plan.title')}
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="row">
-        <motion.button type="button" className="btn primary big" whileTap={{ scale: 0.97 }} onClick={() => go('games')}>
-          {t('start.begin')}
-        </motion.button>
-        {hasPlan && (
-          <button type="button" className="btn ghost" onClick={() => go('plan')}>
-            {t('plan.title')}
-          </button>
-        )}
-      </div>
 
       <section className="card how" aria-labelledby="how-h">
         <h2 id="how-h" className="h2">

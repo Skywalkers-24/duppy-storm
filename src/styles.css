@@ -519,3 +519,14 @@ dialog.decision::backdrop { background: rgba(4,6,7,.7); backdrop-filter: blur(3p
 }
 .plan-head .row { margin-left: auto; gap: 8px; }
 .plan-head .row .btn { min-height: 44px; padding: 8px 14px; font-size: .9rem; }
+
+/* ---------- Start: two aligned columns, Begin at the bottom of the choices card ---------- */
+.osm-credit { margin: 0; font-size: .75rem; color: var(--muted); }
+.start-actions { margin-top: auto; padding-top: 8px; }
+.start-actions .btn.big { flex: 1; }
+@media (min-width: 1024px) and (min-height: 600px) {
+  .start { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'banner form' 'how form'; }
+  .start > .card.stack { grid-area: form; display: flex; flex-direction: column; gap: 12px; }
+  .start > .how { grid-area: how; }
+  .start .storm-cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}

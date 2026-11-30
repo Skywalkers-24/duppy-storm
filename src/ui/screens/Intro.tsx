@@ -1,9 +1,9 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import type { Key } from '../../i18n'
 import { img, scene } from '../assets'
 import { Synth } from '../audio/synth'
-import { INTRO_SEEN_KEY, useApp } from '../ctx'
+import { useApp } from '../ctx'
 import { Lightning, RainCanvas } from '../effects/Effects'
 
 const STORY: Key[] = ['intro.story1', 'intro.story2', 'intro.story3', 'intro.story4']
@@ -13,46 +13,50 @@ const FEATURES: [Key, Key][] = [
   ['intro.f3.t', 'intro.f3.d'],
   ['intro.f4.t', 'intro.f4.d'],
 ]
-const LINE_MS = 3200
 
 /**
- * The opening scene: the haunted village at night, fog, rain, lightning and the story told line by line.
- * Sound can only start after a tap (browser rule), so "Enter if you dare" starts wind, thunder and three knocks.
- * Calm mode shows the whole story at once, with no flashes, motion or sound.
+ * The sound of entering outlives this screen: rain and wind keep going over the start screen
+ * and fade out after about seven seconds. It lives at module level so leaving the intro does not cut it.
+ */
+let ambience: Synth | null = null
+function playEntrance() {
+  ambience?.stop()
+  const s = new Synth()
+  ambience = s
+  void s.start().then(() => {
+    s.update(75, false)
+    s.thunder()
+    window.setTimeout(() => s.knock(3), 700)
+    window.setTimeout(() => s.knock(3), 2300)
+    window.setTimeout(() => s.thunder(), 3600)
+    window.setTimeout(() => s.update(45, false), 4800)
+    window.setTimeout(() => s.update(15, false), 6200)
+    window.setTimeout(() => s.update(0, false), 7200)
+    window.setTimeout(() => {
+      s.stop()
+      if (ambience === s) ambience = null
+    }, 8500)
+  })
+}
+
+/**
+ * The opening scene: the haunted village at night, fog, rain, lightning and the story.
+ * Sound can only start after a tap (browser rule), so "Enter if you dare" starts wind, thunder and knocks.
+ * Gentle mode has no flashes, motion or sound.
  */
 export function Intro() {
   const { t, go, calm } = useApp()
-  const [line, setLine] = useState(0)
   const [leaving, setLeaving] = useState(false)
-  const synth = useRef<Synth | null>(null)
+  const thunder = useRef<Synth | null>(null)
 
-  useEffect(() => {
-    if (calm || line >= STORY.length - 1) return
-    const id = window.setTimeout(() => setLine((l) => l + 1), LINE_MS)
-    return () => window.clearTimeout(id)
-  }, [line, calm])
+  useEffect(() => () => thunder.current?.stop(), [])
 
-  useEffect(() => () => synth.current?.stop(), [])
-
-  const enter = async (withSound: boolean) => {
-    try {
-      localStorage.setItem(INTRO_SEEN_KEY, '1')
-    } catch {
-      /* private mode: the intro will show again next visit, which is fine */
-    }
+  const enter = (withSound: boolean) => {
     if (!withSound || calm) return go('start')
     setLeaving(true)
-    const s = new Synth()
-    synth.current = s
-    await s.start()
-    s.update(70, false)
-    s.thunder()
-    window.setTimeout(() => s.knock(3), 700)
-    window.setTimeout(() => s.update(0, false), 1900)
-    window.setTimeout(() => go('start'), 2000)
+    playEntrance()
+    window.setTimeout(() => go('start'), 2600)
   }
-
-  const shown = calm ? STORY : STORY.slice(0, line + 1)
 
   return (
     <main className={`intro${leaving ? ' leaving' : ''}`} id="main">
@@ -62,31 +66,21 @@ export function Intro() {
       <div className="intro-fog intro-fog-1" aria-hidden="true" />
       <div className="intro-fog intro-fog-2" aria-hidden="true" />
       <RainCanvas dread={calm ? 20 : 75} calm={calm} />
-      <Lightning stage="landfall" calm={calm} running={!leaving} onThunder={() => synth.current?.thunder()} />
+      <Lightning stage="landfall" calm={calm} running={!leaving} onThunder={() => thunder.current?.thunder()} />
       <img className="intro-duppy" src={img('duppy-scary.webp')} alt="" width={320} height={320} aria-hidden="true" />
 
-      <div className="intro-content">
+      <motion.div className="intro-content" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: calm ? 0 : 0.4 }}>
         <h1 className="intro-title">
           <img src={img('logo-mark.webp')} alt="" width={72} height={72} />
           {t('app.title')}
         </h1>
 
-        {/* Screen readers get the whole story at once; the animation is decoration. */}
-        <p className="sr-only">{STORY.map((k) => t(k)).join(' ')}</p>
-        <div className="intro-story" aria-hidden="true">
-          <AnimatePresence initial={false}>
-            {shown.map((k, i) => (
-              <motion.p
-                key={k}
-                className={i === shown.length - 1 && !calm ? 'current' : ''}
-                initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 1.1 }}
-              >
-                {t(k)}
-              </motion.p>
-            ))}
-          </AnimatePresence>
+        <div className="intro-story">
+          {STORY.map((k, i) => (
+            <p key={k} className={i === STORY.length - 1 ? 'current' : ''}>
+              {t(k)}
+            </p>
+          ))}
         </div>
 
         <div className="intro-actions">
@@ -95,12 +89,12 @@ export function Intro() {
             className="btn primary big intro-enter"
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
-            onClick={() => void enter(true)}
+            onClick={() => enter(true)}
             disabled={leaving}
           >
             {t('intro.enter')}
           </motion.button>
-          <button type="button" className="btn ghost" onClick={() => void enter(false)} disabled={leaving}>
+          <button type="button" className="btn ghost" onClick={() => enter(false)} disabled={leaving}>
             {t('intro.quiet')}
           </button>
         </div>
@@ -114,7 +108,7 @@ export function Intro() {
             </li>
           ))}
         </ul>
-      </div>
+      </motion.div>
     </main>
   )
 }
