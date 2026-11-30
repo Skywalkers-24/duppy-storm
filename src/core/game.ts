@@ -1,3 +1,4 @@
+import type { Meters, ShelterChoice } from './night'
 import type { Plan, TimelineStep } from './types'
 
 /* ------------------------------------------------------------------ */
@@ -17,14 +18,12 @@ export interface DifficultySettings {
   mythsPerCard: number
   /** Surprise events during the storm. */
   events: number
-  /** Show "Must have" tags on critical items. */
-  hints: boolean
 }
 
 export const DIFFICULTIES: Record<Difficulty, DifficultySettings> = {
-  easy: { seconds: 55, slots: 10, decoys: 3, mythsPerCard: 1, events: 1, hints: true },
-  normal: { seconds: 42, slots: 8, decoys: 6, mythsPerCard: 1, events: 2, hints: false },
-  hard: { seconds: 30, slots: 6, decoys: 6, mythsPerCard: 2, events: 3, hints: false },
+  easy: { seconds: 55, slots: 10, decoys: 3, mythsPerCard: 1, events: 1 },
+  normal: { seconds: 42, slots: 8, decoys: 6, mythsPerCard: 1, events: 2 },
+  hard: { seconds: 30, slots: 6, decoys: 6, mythsPerCard: 2, events: 3 },
 }
 
 /* ------------------------------------------------------------------ */
@@ -129,8 +128,15 @@ export function cardOptions(card: DecisionCard, mythsPerCard: number, rand: () =
 /* Decoys and surprise events                                          */
 /* ------------------------------------------------------------------ */
 
-/** Things people grab that do not help in a storm night. */
-export const DECOYS = ['tv', 'game_console', 'perfume', 'glass_vase', 'garden_hose', 'hair_dryer'] as const
+/**
+ * Things people grab that do not help in a storm night. The last four are tempting trade-offs:
+ * a laptop dies with the power, frozen food spoils, and candles and a charcoal grill indoors are
+ * fire and carbon-monoxide risks (Ready.gov Power Outages, https://www.ready.gov/power-outages).
+ */
+export const DECOYS = ['tv', 'game_console', 'perfume', 'glass_vase', 'garden_hose', 'hair_dryer', 'laptop', 'frozen_food', 'candles', 'charcoal_grill'] as const
+
+/** Decoys with their own reason on the results screen (the rest share one). */
+export const DECOY_REASONS: readonly string[] = ['laptop', 'frozen_food', 'candles', 'charcoal_grill']
 
 export interface StormEvent {
   id: string
@@ -176,6 +182,8 @@ export interface RunRecord {
   eventsHandled: number
   decoysPacked: number
   finished: boolean
+  /** Whether the shelter-or-evacuate answer matched the plan (absent when it never came up). */
+  shelterRight?: boolean
 }
 
 export interface ScoreBreakdown {
@@ -184,6 +192,8 @@ export interface ScoreBreakdown {
   myths: number
   events: number
   decoys: number
+  /** -10 for the wrong shelter-or-evacuate answer, otherwise 0. */
+  shelter: number
   score: number
   grade: Grade
 }
@@ -194,15 +204,16 @@ const ratio = (done: number, total: number) => {
   return t === 0 ? 1 : d / t
 }
 
-/** 40 packing + 30 plan steps + 15 avoiding myths + 15 surprise events, minus 3 per decoy. Clamped to 0..100. */
+/** 40 packing + 30 plan steps + 15 avoiding myths + 15 surprise events, minus 3 per decoy and 10 for a wrong shelter answer. Clamped to 0..100. */
 export function scoreRecord(r: RunRecord): ScoreBreakdown {
   const packing = Math.round(40 * ratio(r.criticalPacked, r.criticalTotal))
   const steps = Math.round(30 * ratio(r.stepsChosen, r.stepsShown))
   const myths = Math.round(15 * (1 - ratio(r.mythsPicked.length, r.mythsShown)) + (r.mythsShown === 0 ? 15 : 0))
   const events = Math.round(15 * ratio(r.eventsHandled, r.eventsTotal))
   const decoys = -3 * Math.max(0, Math.floor(Number.isFinite(r.decoysPacked) ? r.decoysPacked : 0))
-  const score = Math.max(0, Math.min(100, packing + steps + myths + events + decoys))
-  return { packing, steps, myths, events, decoys, score, grade: score >= 80 ? 'ready' : score >= 50 ? 'shaken' : 'caught' }
+  const shelter = r.shelterRight === false ? -10 : 0
+  const score = Math.max(0, Math.min(100, packing + steps + myths + events + decoys + shelter))
+  return { packing, steps, myths, events, decoys, shelter, score, grade: score >= 80 ? 'ready' : score >= 50 ? 'shaken' : 'caught' }
 }
 
 /** Kept for the simple score shown without game data. */
@@ -237,6 +248,11 @@ export interface RunResult extends RunRecord {
   newBest: boolean
   /** Plan steps the player did not choose (or never reached). */
   skippedSteps: string[]
+  /** Decoys that were in the bag at the end. */
+  decoyIds?: string[]
+  shelterChoice?: ShelterChoice | null
+  /** The four meters when the run ended. */
+  finalMeters?: Meters
 }
 
 export type GameId = 'night' | 'bag' | 'flood'

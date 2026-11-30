@@ -2,7 +2,7 @@
  * Small spooky sounds for taps, made with the Web Audio API (no audio files).
  * Kept quiet on purpose: they should add atmosphere, not startle. Gentle mode turns them off.
  */
-export type UiSound = 'tap' | 'go' | 'toggle' | 'place' | 'error' | 'step' | 'win' | 'lose'
+export type UiSound = 'tap' | 'go' | 'toggle' | 'place' | 'error' | 'step' | 'win' | 'lose' | 'chime' | 'zip'
 
 /** Gentle mode plays every sound at a third of the volume instead of muting the app. */
 let volume = 1
@@ -70,7 +70,23 @@ export function playUi(kind: UiSound): void {
   try {
     const c = audio()
     if (!c) return
-    if (kind === "place") {
+    if (kind === "zip") {
+      // Closing a bag: a long zipper that speeds up towards the end.
+      let at = 0
+      for (let i = 0; i < 9; i++) {
+        window.setTimeout(() => burst(c, "bandpass", 1500 + i * 220, 3800 + i * 200, 0.035, env(c, 0.06, 0.002, 0.04)), at)
+        at += Math.max(18, 60 - i * 6)
+      }
+    } else if (kind === "chime") {
+      // A radio broadcast alert: two tones together (853 Hz and 960 Hz, as on emergency broadcasts), short and quiet.
+      for (const at of [0, 420]) {
+        window.setTimeout(() => {
+          const out = env(c, 0.035, 0.01, 0.32)
+          tone(c, "sine", 853, 853, 0.32, out)
+          tone(c, "sine", 960, 960, 0.32, out)
+        }, at)
+      }
+    } else if (kind === "place") {
       // A zip: three quick rising scrapes.
       for (let i = 0; i < 3; i++) window.setTimeout(() => burst(c, "bandpass", 1800, 4200, 0.05, env(c, 0.07, 0.003, 0.05)), i * 45)
     } else if (kind === "error") {

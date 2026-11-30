@@ -1,7 +1,8 @@
 import { Download, Share2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { curvePath, downsample, xAt } from '../../core/curve'
-import { scoreRecord } from '../../core/game'
+import { DECOY_REASONS, scoreRecord } from '../../core/game'
+import { METER_IDS } from '../../core/night'
 import { STORMS } from '../../data/storms'
 import type { Key } from '../../i18n'
 import { useApp } from '../ctx'
@@ -141,7 +142,18 @@ export function Survived() {
                 <dd>{breakdown.decoys}</dd>
               </>
             )}
+            {breakdown.shelter < 0 && (
+              <>
+                <dt>{t('score.shelter')}</dt>
+                <dd>{breakdown.shelter}</dd>
+              </>
+            )}
           </dl>
+          {run.finalMeters && (
+            <p className="final-meters">
+              {METER_IDS.map((id) => `${t(`meter.${id}` as Key)} ${run.finalMeters?.[id] ?? 0}`).join(' · ')}
+            </p>
+          )}
           {run.newBadges.length > 0 && (
             <div className="new-badges">
               <h3 className="h3">{t('badges.new')}</h3>
@@ -162,6 +174,18 @@ export function Survived() {
                 {[...new Set(run.mythsPicked)].map((m) => (
                   <li key={m}>
                     <strong>{t(`myth.${m}` as Key)}</strong>: {t(`myth.${m}.why` as Key)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {(run.decoyIds?.length ?? 0) > 0 && (
+            <div className="lessons">
+              <h3 className="h3">{t('score.decoyLessons')}</h3>
+              <ul className="list">
+                {[...new Set(run.decoyIds)].map((d) => (
+                  <li key={d}>
+                    <strong>{t(`decoy.${d}` as Key)}</strong>: {t((DECOY_REASONS.includes(d) ? `decoy.${d}.why` : 'decoy.why') as Key)}
                   </li>
                 ))}
               </ul>

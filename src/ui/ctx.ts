@@ -39,6 +39,10 @@ export interface AppCtx extends Persisted {
   packed: string[]
   togglePacked: (id: string) => void
   resetPacked: () => void
+  /** Keep only the first `n` packed items (evacuating halves the bag). */
+  trimPacked: (n: number) => void
+  /** Storm ids open on the ladder. */
+  openStorms: Set<string>
   /** Dread value sampled through the replay (about 100 points), for the results chart. */
   history: number[]
   setHistory: (h: number[]) => void

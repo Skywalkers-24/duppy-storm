@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import { Droplets, Heart, House, Pause, Play, RotateCcw, Volume2, VolumeX, Zap, type LucideIcon } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { categoryFor, dreadFor, stageFor } from '../../core/dread'
 import { buildReplay, sample } from '../../core/storm'
@@ -17,6 +17,7 @@ import {
   type RunRecord,
   type StormEvent,
 } from '../../core/game'
+import { METER_IDS, SHELTER_CARD_HOURS, SHELTER_DEADLINE_HOURS, meters, shelterAdvice, slotsAfter, type ShelterChoice } from '../../core/night'
 import { STORMS } from '../../data/storms'
 import type { Key } from '../../i18n'
 import { HowTo } from '../components/HowTo'
@@ -26,7 +27,7 @@ import { loadStormMap } from '../components/load-map'
 import { useApp } from '../ctx'
 import { playUi } from '../audio/ui-sound'
 import { mascotFor, scene } from "../assets"
-import { KitIcon } from "../components/KitIcon"
+import { DecoyIcon, KitIcon } from "../components/KitIcon"
 import { Cracks, Flashlight, Lightning, RainCanvas } from '../effects/Effects'
 
 // The map brings the 50m world data (the biggest asset), so it loads only when the replay opens.
@@ -43,8 +44,10 @@ const cardsEnabled = () => new URLSearchParams(window.location.search).get('card
 
 type Toast = { event: StormEvent; ok: boolean }
 
+const METER_ICON: Record<(typeof METER_IDS)[number], LucideIcon> = { power: Zap, supplies: Droplets, shelter: House, morale: Heart }
+
 export function Replay() {
-  const { t, go, stormId, user, calm, plan, packed, togglePacked, setStage, placeName, setHistory, addPackMark, resetPacked, difficulty, badges, stormsDone, saveResult, setRun } = useApp()
+  const { t, go, stormId, user, calm, plan, packed, togglePacked, setStage, placeName, setHistory, addPackMark, resetPacked, difficulty, badges, stormsDone, saveResult, setRun, profile, trimPacked } = useApp()
   const storm = STORMS.find((s) => s.id === stormId) ?? STORMS[0]
   const replay = useMemo(() => buildReplay(storm, user), [storm, user])
   const settings = DIFFICULTIES[difficulty]
@@ -76,6 +79,8 @@ export function Replay() {
   const [eventsSeen, setEventsSeen] = useState<{ id: string; ok: boolean }[]>([])
   const [toast, setToast] = useState<Toast | null>(null)
   const [bagMsg, setBagMsg] = useState(false)
+  /** Shelter or evacuate: null until answered; `auto` when the deadline passed without an answer. */
+  const [shelterPick, setShelterPick] = useState<ShelterChoice | null>(null)
   const optionsFor = (c: DecisionCard) => cardOptions(c, settings.mythsPerCard, rng(runSeed + Math.round(c.hoursBefore * 7919)))
 
   const s = sample(replay, progress)
@@ -88,6 +93,21 @@ export function Replay() {
   const reached = cardsOn && started ? cards.filter((c) => s.hoursToClosest <= c.hoursBefore) : []
   const card = reached.length ? reached[reached.length - 1] : null
   const running = playing
+  // Shelter or evacuate: asked once, 24 h out. The storm keeps moving; no answer by 12 h means the roads are closed.
+  const shelterAuto = shelterPick === null && cardsOn && started && s.hoursToClosest <= SHELTER_DEADLINE_HOURS
+  const shelter: ShelterChoice | null = shelterAuto ? 'stay' : shelterPick
+  const slots = slotsAfter(settings.slots, shelter)
+  const shelterOpen = cardsOn && started && shelter === null && s.hoursToClosest <= SHELTER_CARD_HOURS
+  const shelterRight = shelterAdvice(profile)
+  const chooseShelter = (c: ShelterChoice) => {
+    setShelterPick(c)
+    if (c === 'go') trimPacked(slotsAfter(settings.slots, 'go'))
+  }
+  // A broadcast chime each time a new card comes up.
+  const cardKey = shelterOpen ? 'shelter' : card ? String(card.hoursBefore) : ''
+  useEffect(() => {
+    if (cardKey) playUi('chime')
+  }, [cardKey])
 
   useEffect(() => {
     setStage(stage)
@@ -179,6 +199,7 @@ export function Replay() {
     resetPacked()
     setRunSeed((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)
     setPicks({})
+    setShelterPick(null)
     setEventsSeen([])
     setToast(null)
     progressRef.current = 0
@@ -218,7 +239,7 @@ export function Replay() {
 
   const pack = (id: string) => {
     const isIn = packed.includes(id)
-    if (!isIn && packed.length >= settings.slots) {
+    if (!isIn && packed.length >= slots) {
       setBagMsg(true)
       playUi("error")
       window.setTimeout(() => setBagMsg(false), 2500)
@@ -233,6 +254,17 @@ export function Replay() {
 
   const critical = plan.kit.filter((k) => k.priority === 'critical')
   const missing = critical.filter((k) => !packed.includes(k.id))
+  const gauge = meters({
+    packed,
+    hours: s.hoursToClosest,
+    category: cat,
+    houseType: profile.houseType,
+    shelter,
+    stepsChosen: tally.chosen,
+    mythsPicked: tally.mythsPicked.length,
+    eventsOk: eventsSeen.filter((e) => e.ok).length,
+    eventsBad: eventsSeen.filter((e) => !e.ok).length,
+  })
   const kitItems = [...plan.kit].filter((k) => k.priority !== 'normal').sort((a, b) => (a.priority === b.priority ? 0 : a.priority === 'critical' ? -1 : 1))
   // Useless items are mixed into the grid on Normal and Duppy difficulty.
   const grid = useMemo(() => {
@@ -257,12 +289,14 @@ export function Replay() {
       eventsHandled: eventsSeen.filter((e) => e.ok).length,
       decoysPacked: packed.filter((id) => (DECOYS as readonly string[]).includes(id)).length,
       finished: progress >= 0.9,
+      ...(shelter ? { shelterRight: shelter === shelterRight } : {}),
     }
     const earned = earnedBadges(record, stormsDone, STORMS.map((x) => x.id))
     const newBadges = earned.filter((b) => !badges.includes(b))
     const newBest = record.finished ? saveResult(bestKey(storm.id, difficulty), scoreRecord(record).score, earned, storm.id) : false
     const skippedSteps = cards.flatMap((c) => c.steps.map((x) => x.id)).filter((id) => !tally.chosen.includes(id))
-    setRun({ ...record, newBadges, newBest, skippedSteps })
+    const decoyIds = packed.filter((id) => (DECOYS as readonly string[]).includes(id))
+    setRun({ ...record, newBadges, newBest, skippedSteps, decoyIds, shelterChoice: shelter, finalMeters: gauge })
     go('survived')
   }
 
@@ -278,7 +312,7 @@ export function Replay() {
   const hours = Math.abs(Math.round(s.hoursToClosest))
 
   return (
-    <main className={`screen replay stage-${stage}${!calm && (stage === 'terror' || stage === 'landfall') ? ' tremble' : ''}`} id="main">
+    <main className={`screen replay stage-${stage}${!calm && (stage === 'terror' || stage === 'landfall') ? ' tremble' : ''}${!calm && running && cat >= 4 ? ' quake' : ''}`} id="main">
       {/* The village: calm by day, cross-fading to the haunted night as dread rises. */}
       <div className="scene" aria-hidden="true">
         <img {...scene("hero-calm")} sizes="100vw" alt="" />
@@ -300,12 +334,33 @@ export function Replay() {
           {placeName} · {cat > 0 ? t('replay.category', { n: cat }) : t('replay.tropical')} · {Math.round(s.kt)} kt ·{' '}
           {s.hoursToClosest >= 0 ? t('replay.eta', { h: hours }) : t('replay.etaPast', { h: hours })}
         </p>
+        <p className="household">
+          {t('replay.household', { n: plan.people })}
+          {profile.babies > 0 ? ` · 👶 ${profile.babies}` : ''}
+          {profile.pets > 0 ? ` · 🐾 ${profile.pets}` : ''}
+          {profile.medicalNeeds ? ` · 💊` : ''}
+          {profile.mobilityNeeds ? ` · ♿` : ''} · {t(`house.${profile.houseType}` as Key)}
+        </p>
         <div className="dread">
           <div className="dread-bar" aria-hidden="true">
             <div className="dread-fill" style={{ width: `${dread}%` }} />
           </div>
           <strong className="dread-stage">{t(`stage.${stage}` as Key)}</strong>
         </div>
+        <ul className="meters" aria-label={t('meter.title')}>
+          {METER_IDS.map((id) => {
+            const Icon = METER_ICON[id]
+            const v = gauge[id]
+            return (
+              <li key={id} className={`meter-item${v < 35 ? ' low' : ''}`}>
+                <Icon aria-hidden size={14} />
+                <span className="meter-label">{t(`meter.${id}` as Key)}</span>
+                <meter min={0} max={100} low={35} high={70} optimum={100} value={v} aria-label={t(`meter.${id}` as Key)} />
+                <span className="meter-num" aria-hidden="true">{v}</span>
+              </li>
+            )
+          })}
+        </ul>
         <meter className="sr-only" min={0} max={100} value={dread} aria-label={t('replay.dread')} />
         <output className="sr-only">{t(`stage.${stage}` as Key)}</output>
       </div>
@@ -334,8 +389,29 @@ export function Replay() {
           </span>
         )}
       </p>
-      {card ? (
+      {shelterOpen ? (
+        <section className="choice-card shelter-card" aria-labelledby="sh-h">
+          <h2 id="sh-h" className="choice-head">
+            📻 {t('shelter.title', { h: SHELTER_CARD_HOURS })}
+            <span className="muted"> · {t('shelter.ask', { h: SHELTER_DEADLINE_HOURS })}</span>
+          </h2>
+          <div className="choice-options">
+            <button type="button" className="choice" onClick={() => chooseShelter('stay')}>
+              🏠 {t('shelter.stay')}
+            </button>
+            <button type="button" className="choice" onClick={() => chooseShelter('go')}>
+              🚗 {t('shelter.go', { n: slotsAfter(settings.slots, 'go') })}
+            </button>
+          </div>
+        </section>
+      ) : card ? (
         <section className="choice-card" aria-labelledby="cc-h">
+          {shelter && (
+            <p className={`shelter-note ${shelter === shelterRight ? 'right' : 'trap'}`}>
+              {shelterAuto ? t('shelter.auto') : t(shelter === 'go' ? 'shelter.went' : 'shelter.stayed')}{' '}
+              {t(shelter === shelterRight ? 'shelter.right' : shelterRight === 'go' ? 'shelter.shouldGo' : 'shelter.shouldStay')}
+            </p>
+          )}
           <h2 id="cc-h" className="choice-head">
             ⏱ {card.hoursBefore < 0 ? t('event.after') : t('event.title', { h: card.hoursBefore })}
             <span className="muted"> · {t('event.ask')}</span>
@@ -379,8 +455,8 @@ export function Replay() {
           <h2 id="pack-h" className="h2">
             {t('replay.packed', { done: critical.length - missing.length, total: critical.length })}
           </h2>
-          {Number.isFinite(settings.slots) && (
-            <output className={`bag${packed.length >= settings.slots ? ' full' : ''}`}>{t('bag.label', { used: packed.length, max: settings.slots })}</output>
+          {Number.isFinite(slots) && (
+            <output className={`bag${packed.length >= slots ? ' full' : ''}`}>{t('bag.label', { used: packed.length, max: slots })}</output>
           )}
         </div>
         {bagMsg ? <p className="bag-msg">{t('bag.full')}</p> : packed.length === 0 && <p className="muted">{t('replay.tap')}</p>}
@@ -389,7 +465,7 @@ export function Replay() {
             g.kind === 'decoy' ? (
               // oxlint-disable-next-line jsx-a11y/control-has-associated-label
               <button key={g.id} type="button" aria-pressed={packed.includes(g.id)} className={`pack decoy${packed.includes(g.id) ? ' on' : ''}`} onClick={() => pack(g.id)}>
-                <img className="pack-icon" src={img(`decoy-${g.id.replace(/_/g, '-')}.webp`)} alt="" width={40} height={40} loading="lazy" />
+                <DecoyIcon className="pack-icon" id={g.id} size={40} />
                 <span className="pack-text">
                   <span>{t(`decoy.${g.id}` as Key)}</span>
                 </span>
@@ -409,7 +485,7 @@ export function Replay() {
                   <span>{t(`kit.${g.k.id}` as Key)}</span>
                   <small>
                     {g.k.quantity} {t(`unit.${g.k.unit}` as Key)}
-                    {settings.hints && g.k.priority === 'critical' ? ` · ${t('hint.must')}` : ''}
+                    {calm && g.k.priority === 'critical' ? ` · ${t('hint.must')}` : ''}
                   </small>
                 </span>
               </button>

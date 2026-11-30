@@ -6,7 +6,7 @@ import { rng } from '../../core/game'
 import type { Key } from '../../i18n'
 import { img } from '../assets'
 import { Synth } from '../audio/synth'
-import { KitIcon } from '../components/KitIcon'
+import { DecoyIcon, KitIcon } from '../components/KitIcon'
 import { HowTo } from '../components/HowTo'
 import { useApp } from '../ctx'
 import { playUi } from '../audio/ui-sound'
@@ -16,7 +16,7 @@ type Phase = 'ready' | 'packing' | 'done'
 
 function ItemIcon({ item, size }: { item: BagItem; size: number }) {
   return item.kind === 'decoy' ? (
-    <img src={img(`decoy-${item.id.replace(/_/g, '-')}.webp`)} alt="" width={size} height={size} />
+    <DecoyIcon id={item.id} size={size} />
   ) : (
     <KitIcon id={item.id} size={size} />
   )
@@ -98,7 +98,9 @@ export function Bag() {
   }
 
   function finish() {
-    playUi(scoreBag(items, placed, cols, rows).score >= 60 ? "win" : "lose")
+    playUi("zip")
+    const won = scoreBag(items, placed, cols, rows).score >= 60
+    window.setTimeout(() => playUi(won ? "win" : "lose"), 450)
     setPhase('done')
     synth.current.stop()
     saveResult(`bag:${difficulty}`, scoreBag(items, placed, cols, rows).score)

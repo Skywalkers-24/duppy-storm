@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 const shot = (name: string) => `e2e-artifacts/${name}.png`
 
 test('full flow: start, questions, haunted replay, survived, plan, offline', async ({ page, context }) => {
-  await page.goto('/?replaySeconds=8&intro=0&cards=0')
+  await page.goto('/?replaySeconds=8&intro=0&cards=0&unlock=1')
   await expect(page.getByRole('heading', { name: 'Duppy Storm' })).toBeVisible()
   await page.waitForTimeout(800) // let the entry animation finish
   await page.screenshot({ path: shot('1-start') })
@@ -66,7 +66,8 @@ test('full flow: start, questions, haunted replay, survived, plan, offline', asy
 })
 
 test('calm mode removes flashes and the blackout', async ({ page }) => {
-  await page.goto('/?replaySeconds=5&intro=0&cards=0')
+  await page.goto('/?replaySeconds=5&intro=0&cards=0&unlock=1')
+  await page.getByRole('radio', { name: /Maria/ }).check({ force: true })
   await page.getByRole('checkbox', { name: /Gentle mode/ }).check()
   await page.getByRole('button', { name: 'Begin' }).click()
   await page.getByRole('button', { name: 'Play: The Long Night' }).click()

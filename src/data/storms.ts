@@ -1,3 +1,4 @@
+import { ladder } from '../core/night'
 import type { Storm } from '../core/types'
 
 const modules = import.meta.glob<Storm>('./storms/al*.json', { eager: true, import: 'default' })
@@ -6,3 +7,5 @@ const modules = import.meta.glob<Storm>('./storms/al*.json', { eager: true, impo
 export const STORMS: Storm[] = Object.values(modules).sort((a, b) => a.year - b.year)
 
 export const getStorm = (id: string): Storm | undefined => STORMS.find((s) => s.id === id)
+/** The storm ladder: weakest to strongest peak wind. */
+export const RUNGS: Storm[] = ladder(STORMS)

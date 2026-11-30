@@ -4,14 +4,14 @@ import { categoryFor } from '../../core/dread'
 import { fetchLiveStorms, type LiveResult } from '../../core/storms-live'
 import { fetchPlaceName, formatCoords } from '../../core/place-name'
 import { PLACES } from '../../data/locations'
-import { STORMS } from '../../data/storms'
+import { RUNGS, STORMS } from '../../data/storms'
 import { useApp } from '../ctx'
 import { img, scene } from "../assets"
 
 const LIVE_ENABLED = import.meta.env.VITE_LIVE_ENABLED === 'true'
 
 export function Start() {
-  const { t, go, set, placeId, custom, customName, stormId, hasPlan, lang } = useApp()
+  const { t, go, set, placeId, custom, customName, stormId, hasPlan, lang, openStorms, stormsDone } = useApp()
   const [msg, setMsg] = useState('')
   const [live, setLive] = useState<LiveResult | null>(null)
   const storm = STORMS.find((s) => s.id === stormId) ?? STORMS[0]
@@ -95,17 +95,21 @@ export function Start() {
         <fieldset className="storm-pick">
           <legend className="field-label">{t('start.storm')}</legend>
           <div className="storm-cards">
-            {STORMS.map((s) => (
-              <label key={s.id} className={`storm-card${s.id === storm.id ? ' selected' : ''}`}>
-                <input type="radio" name="storm" className="sr-only" checked={s.id === storm.id} onChange={() => set({ stormId: s.id })} />
-                <strong>
-                  {s.name} <span className="muted-inline">{s.year}</span>
-                </strong>
-                <small>
-                  {t('replay.category', { n: categoryFor(s.peakKt) })} · {t('storm.peak', { kt: s.peakKt })}
-                </small>
-              </label>
-            ))}
+            {RUNGS.map((s, i) => {
+              const open = openStorms.has(s.id)
+              return (
+                <label key={s.id} className={`storm-card${s.id === storm.id ? ' selected' : ''}${open ? '' : ' locked'}`}>
+                  <input type="radio" name="storm" className="sr-only" checked={s.id === storm.id} disabled={!open} onChange={() => set({ stormId: s.id })} />
+                  <span className="rung">{t('ladder.rung', { n: i + 1 })}{stormsDone.includes(s.id) ? ' ✓' : ''}</span>
+                  <strong>
+                    {open ? '' : '🔒 '}{s.name} <span className="muted-inline">{s.year}</span>
+                  </strong>
+                  <small>
+                    {open ? `${t('replay.category', { n: categoryFor(s.peakKt) })} · ${t('storm.peak', { kt: s.peakKt })}` : t('ladder.locked', { name: RUNGS[i - 1]?.name ?? '' })}
+                  </small>
+                </label>
+              )
+            })}
           </div>
         </fieldset>
         <p className="muted">{t('start.whatif', { name: storm.name, year: storm.year })}</p>

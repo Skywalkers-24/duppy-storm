@@ -620,3 +620,38 @@ html[data-calm='true'] .t-sea, html[data-calm='true'] .tile.wet { animation: non
 .choice.trap { background: #ff9484; color: #1a0503; border-color: #ff9484; }
 .choice-why { margin: 6px 0 0; font-size: .85rem; }
 @media (min-width: 1024px) and (min-height: 600px) { .replay > .choice-card { grid-area: due; } }
+
+/* ---------- Live meters (The Long Night) ---------- */
+.household { margin: 2px 0 0; font-size: .85rem; color: var(--muted); }
+.meters { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 10px; }
+.meter-item { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 0 4px; font-size: .75rem; font-weight: 700; }
+.meter-item meter { grid-column: 1 / -1; width: 100%; height: 8px; }
+.meter-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meter-num { font-variant-numeric: tabular-nums; }
+.meter-item.low svg { animation: pulse-low 1s ease-in-out infinite; }
+@keyframes pulse-low { 50% { opacity: .35; } }
+html[data-calm='true'] .meter-item.low svg { animation: none; }
+
+/* ---------- Category 4+: the whole scene shakes in short bursts (never in Gentle mode or with reduced motion) ---------- */
+.quake .scene, .quake .map, .quake .hud { animation: quake 2.8s linear infinite; }
+@keyframes quake {
+  0%, 70%, 100% { transform: translate(0, 0); }
+  72% { transform: translate(-3px, 2px) rotate(-.2deg); }
+  76% { transform: translate(3px, -2px) rotate(.2deg); }
+  80% { transform: translate(-2px, -1px); }
+  84% { transform: translate(2px, 2px); }
+  88% { transform: translate(-1px, 1px); }
+}
+html[data-calm='true'] .quake .scene, html[data-calm='true'] .quake .map, html[data-calm='true'] .quake .hud { animation: none; }
+@media (prefers-reduced-motion: reduce) { .quake .scene, .quake .map, .quake .hud { animation: none; } }
+
+/* ---------- Storm ladder ---------- */
+.storm-card .rung { font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.storm-card.locked { opacity: .55; cursor: not-allowed; border-style: dashed; }
+
+/* ---------- Shelter or evacuate ---------- */
+.shelter-card { border-color: #f4b942; }
+.shelter-card .choice { font-size: .95rem; padding: 8px 16px; }
+.shelter-note { margin: 0 0 6px; font-size: .85rem; font-weight: 700; padding-left: 8px; border-left: 4px solid var(--accent); }
+.shelter-note.trap { border-left-color: #ff9484; }
+@media (max-width: 599px) { .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

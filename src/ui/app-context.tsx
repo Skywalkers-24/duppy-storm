@@ -3,10 +3,14 @@ import { DEFAULT_PROFILE, generatePlan } from '../core/plan'
 import { EMPTY_CARD, type Stage } from '../core/types'
 import type { Badge, GameId, RunResult } from '../core/game'
 import { PLACES } from '../data/locations'
-import { STORMS } from '../data/storms'
+import { RUNGS } from '../data/storms'
 import { detectLang, translate } from '../i18n'
 import { Ctx, type AppCtx, type Persisted, type Screen } from './ctx'
 import { applyTheme } from './themes'
+import { unlockedIds } from '../core/night'
+
+/** `?unlock=1` opens every rung of the storm ladder (demos and tests). */
+const unlockAll = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('unlock') === '1'
 
 
 const KEY = 'duppy-storm.v1'
@@ -21,7 +25,7 @@ function load(): Persisted {
     placeId: 'kingston',
     custom: null,
     customName: null,
-    stormId: STORMS.find((s) => s.name === 'Maria')?.id ?? STORMS[0]?.id ?? '',
+    stormId: RUNGS[0]?.id ?? '',
     profile: DEFAULT_PROFILE,
     ticked: [],
     hasPlan: false,
@@ -111,6 +115,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (id: string) => setPacked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
     [],
   )
+  const trimPacked = useCallback((n: number) => setPacked((p) => p.slice(0, Math.max(0, n))), [])
   const addPackMark = useCallback((p: number) => setPackMarks((m) => [...m, p]), [])
   const saveResult = useCallback((bestKeyName: string, score: number, badges: Badge[] = [], stormDone?: string) => {
     const isBest = score > (state.best[bestKeyName] ?? -1)
@@ -129,6 +134,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setHistory([])
     setPackMarks([])
   }, [])
+  const openStorms = useMemo(() => (unlockAll() ? new Set(RUNGS.map((r) => r.id)) : unlockedIds(RUNGS, state.stormsDone)), [state.stormsDone])
+  const stormId = openStorms.has(state.stormId) ? state.stormId : (RUNGS[0]?.id ?? state.stormId)
   const plan = useMemo(() => generatePlan(state.profile), [state.profile])
   const place = PLACES.find((p) => p.id === state.placeId) ?? PLACES[0]
   const user = state.custom ?? place
@@ -137,6 +144,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value: AppCtx = {
     ...state,
+    stormId,
+    openStorms,
     screen,
     go: setScreen,
     t,
@@ -150,6 +159,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     packed,
     togglePacked,
     resetPacked,
+    trimPacked,
     history,
     setHistory,
     packMarks,

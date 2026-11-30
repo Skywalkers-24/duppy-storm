@@ -1,6 +1,8 @@
-import { Accessibility, Baby, Building2, Car, Home, Minus, PawPrint, PersonStanding, Pill, Plus, TreePine, User, Users, Waves, type LucideIcon } from 'lucide-react'
+import { Accessibility, Baby, Dices, Building2, Car, Home, Minus, PawPrint, PersonStanding, Pill, Plus, TreePine, User, Users, Waves, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { DEFAULT_PROFILE } from '../../core/plan'
+import { randomHousehold } from '../../core/night'
+import { rng } from '../../core/game'
 import type { HouseholdProfile, HouseType } from '../../core/types'
 import type { Key } from '../../i18n'
 import { img } from '../assets'
@@ -111,6 +113,9 @@ export function Questionnaire() {
         </button>
         <button type="button" className="btn ghost" onClick={() => start(DEFAULT_PROFILE)}>
           {t('q.quick')}
+        </button>
+        <button type="button" className="btn ghost" onClick={() => start(randomHousehold(rng((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)))}>
+          <Dices aria-hidden size={18} /> {t('q.random')}
         </button>
         <button type="button" className="btn primary big" onClick={() => start(draft)}>
           {t('q.make')}
