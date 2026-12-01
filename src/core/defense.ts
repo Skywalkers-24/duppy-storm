@@ -3,14 +3,16 @@ import { DECOYS, shuffle } from './game'
 import type { Plan } from './types'
 
 /*
- * Duppy Defense (The Long Night, right panel). Storm ghosts come down three lanes toward the house.
- * Each ghost is a real storm problem (the power goes, the taps stop, a cut hand) and exactly one kit item
- * answers it. Pick the item, tap the lane: the ghost is gone. Miss it and it gets in.
- * Pure and seeded. Times are fractions of the run, so pausing the storm freezes the ghosts.
+ * Duppy Defense: a lane-defense game on a yard of tiles. Storm ghosts walk in from the right toward
+ * the house on the left. Each ghost is a real storm problem (darkness, dry taps, a cut hand...) and
+ * exactly one kit item answers it. Spend prep points to put kit items on tiles as wards; a ward stops
+ * the ghosts it answers (two charges) and is knocked over by any other ghost. Tap lanterns for more points.
+ * Pure and seeded. Time is run progress (0..1), so pausing the storm freezes the yard.
+ * All numbers here are game assumptions, not guidance.
  */
 
-export const LANES = ['window', 'door', 'roof'] as const
-export type Lane = (typeof LANES)[number]
+export const ROWS = 5
+export const COLS = 7
 
 /** Ghost kind -> the one kit item that answers it. The first six reuse the surprise-event art and text. */
 export const COUNTERS = {
@@ -37,36 +39,58 @@ export const GHOST_EMOJI: Record<GhostKind, string> = {
 export interface Ghost {
   id: number
   kind: GhostKind
-  lane: Lane
-  /** Run progress (0..1) when it appears at the far end of the lane. */
+  row: number
+  /** Run progress when it steps onto the yard at the right edge. */
   at: number
-  /** Run progress it needs to reach the house. */
+  /** Run progress it needs to walk the whole yard. */
   travel: number
+}
+export interface Lantern {
+  id: number
+  row: number
+  col: number
+  at: number
+  /** Run progress it stays before it fades. */
+  life: number
 }
 
 export interface DefenseSettings {
   ghosts: number
-  /** Share of the run a ghost needs to cross its lane. */
   travel: number
-  /** Decoy items in the tray. */
   decoys: number
+  /** Prep points at the start, gained per whole run, and per lantern. */
+  startPrep: number
+  prepPerRun: number
+  lanterns: number
 }
 export const DEFENSE_SETTINGS: Record<Difficulty, DefenseSettings> = {
-  easy: { ghosts: 6, travel: 0.16, decoys: 1 },
-  normal: { ghosts: 9, travel: 0.12, decoys: 3 },
-  hard: { ghosts: 12, travel: 0.09, decoys: 4 },
+  easy: { ghosts: 7, travel: 0.3, decoys: 2, startPrep: 150, prepPerRun: 700, lanterns: 10 },
+  normal: { ghosts: 11, travel: 0.24, decoys: 3, startPrep: 100, prepPerRun: 600, lanterns: 9 },
+  hard: { ghosts: 15, travel: 0.19, decoys: 4, startPrep: 75, prepPerRun: 550, lanterns: 8 },
 }
-/** Ghosts arrive between these run progress points (closest approach is at 0.75). */
-export const FIRST_AT = 0.08
-export const LAST_AT = 0.8
-/** Gentle mode: ghosts move this much slower. */
+export const WARD_COST = 50
+export const DECOY_COST = 25
+export const LANTERN_PREP = 25
+export const WARD_CHARGES = 2
+/** A packet must recharge for this share of the run before it can be planted again. */
+export const RECHARGE = 0.035
+export const FIRST_AT = 0.06
+export const LAST_AT = 0.82
+/** Gentle mode: ghosts walk this much slower. */
 export const GENTLE_SLOW = 1.5
+/** Incoming ghosts are shown at the edge this long before they step in. */
+export const WARNING = 0.05
 
 export interface DefenseSetup {
   ghosts: Ghost[]
-  /** Item ids in the tray: every counter needed, plus decoys, shuffled. */
+  lanterns: Lantern[]
+  /** Packets on the bar: every counter needed, plus decoys, shuffled. */
   tray: string[]
+  settings: DefenseSettings
 }
+
+export const isDecoy = (item: string) => (DECOYS as readonly string[]).includes(item)
+export const costOf = (item: string) => (isDecoy(item) ? DECOY_COST : WARD_COST)
 
 /** Kinds this household can meet: only problems a kit item in its plan can answer. */
 export const kindsFor = (plan: Pick<Plan, 'kit'>): GhostKind[] => {
@@ -77,79 +101,165 @@ export const kindsFor = (plan: Pick<Plan, 'kit'>): GhostKind[] => {
 export function setupDefense(plan: Pick<Plan, 'kit'>, difficulty: Difficulty, rand: () => number, gentle = false): DefenseSetup {
   const s = DEFENSE_SETTINGS[difficulty] ?? DEFENSE_SETTINGS.normal
   const kinds = kindsFor(plan)
-  const travel = s.travel * (gentle ? GENTLE_SLOW : 1)
   const crit = new Set(plan.kit.filter((k) => k.priority === 'critical').map((k) => k.id))
   const mustKinds = kinds.filter((k) => crit.has(COUNTERS[k]))
-  // Every must-have gets its ghost, so "still missing" on the results is always the player's call.
+  const travel = s.travel * (gentle ? GENTLE_SLOW : 1)
+  // Every must-have gets its ghost; must-have ghosts come first, then the others, then repeats.
   const n = Math.max(1, s.ghosts, mustKinds.length)
-  // First round: must-have ghosts, then the others; after that every kind repeats in a new order.
   const order: GhostKind[] = [...shuffle(mustKinds, rand), ...shuffle(kinds.filter((k) => !mustKinds.includes(k)), rand)]
   while (order.length < n) order.push(...shuffle(kinds, rand))
-  const kindsUsed = order.slice(0, n)
-  // Even spacing with a little seeded jitter; a lane never gets a new ghost before the last one has crossed half of it.
   const step = (LAST_AT - FIRST_AT) / n
-  const lastAtLane: Record<Lane, number> = { window: -1, door: -1, roof: -1 }
-  const ghosts: Ghost[] = kindsUsed.map((kind, i) => {
-    const at = FIRST_AT + step * (i + 0.15 + 0.7 * rand())
-    const free = LANES.filter((l) => at - lastAtLane[l] >= travel / 2)
-    const pool = free.length ? free : [...LANES].sort((a, b) => lastAtLane[a] - lastAtLane[b]).slice(0, 1)
-    const lane = pool[Math.floor(rand() * pool.length) % pool.length]
-    lastAtLane[lane] = at
-    return { id: i + 1, kind, lane, at: Math.round(at * 1e4) / 1e4, travel }
-  })
-  const counters = [...new Set(kindsUsed.map((k) => COUNTERS[k]))]
+  const rows = Array.from({ length: ROWS }, (_, i) => i)
+  const ghosts: Ghost[] = order.slice(0, n).map((kind, i) => ({
+    id: i + 1,
+    kind,
+    row: shuffle(rows, rand)[0],
+    at: Math.round((FIRST_AT + step * (i + 0.2 + 0.6 * rand())) * 1e4) / 1e4,
+    travel,
+  }))
+  const lanterns: Lantern[] = Array.from({ length: s.lanterns }, (_, i) => ({
+    id: i + 1,
+    row: Math.floor(rand() * ROWS),
+    col: Math.floor(rand() * (COLS - 1)),
+    at: Math.round((0.03 + (0.85 * (i + rand())) / s.lanterns) * 1e4) / 1e4,
+    life: 0.08 * (gentle ? GENTLE_SLOW : 1),
+  }))
+  const counters = [...new Set(order.slice(0, n).map((k) => COUNTERS[k]))]
   const decoys = shuffle(DECOYS, rand).slice(0, s.decoys)
-  return { ghosts, tray: shuffle([...counters, ...decoys], rand) }
+  return { ghosts, lanterns, tray: shuffle([...counters, ...decoys], rand), settings: s }
 }
 
-/** 0 at the far end of the lane, 1 at the house. Below 0: not here yet. */
-export const ghostPos = (g: Ghost, p: number) => (p - g.at) / g.travel
-
+export interface Ward {
+  item: string
+  row: number
+  col: number
+  charges: number
+}
 export type Outcome = 'banished' | 'through'
 export interface DefenseState {
+  /** Progress already simulated. */
+  p: number
+  prep: number
+  wards: Ward[]
+  /** Ghost x in tile units: COLS at the right edge, 0 at the house. Only ghosts on the yard. */
+  x: Record<number, number>
+  /** Ghosts slowed after knocking over a ward, until this progress. */
+  slow: Record<number, number>
   outcome: Record<number, Outcome>
-  /** Kit items that banished a ghost (they count as packed). */
+  /** Where and when each ghost ended, for the burst or hit effect. */
+  ended: Record<number, { p: number; x: number }>
+  collected: number[]
+  /** Progress at which each packet is ready again. */
+  ready: Record<string, number>
+  /** Counters that stopped a ghost (they count as packed). */
   used: string[]
+  /** Wards knocked over by a ghost they do not answer. */
   wrong: number
   decoysUsed: string[]
 }
-export const emptyDefense = (): DefenseState => ({ outcome: {}, used: [], wrong: 0, decoysUsed: [] })
+export const emptyDefense = (setup?: Pick<DefenseSetup, 'settings'>): DefenseState => ({
+  p: 0,
+  prep: setup?.settings.startPrep ?? 0,
+  wards: [],
+  x: {},
+  slow: {},
+  outcome: {},
+  ended: {},
+  collected: [],
+  ready: {},
+  used: [],
+  wrong: 0,
+  decoysUsed: [],
+})
 
-/** Ghosts on screen now: appeared, not yet at the house, not resolved. */
-export const activeGhosts = (setup: DefenseSetup, st: DefenseState, p: number) =>
-  setup.ghosts.filter((g) => !st.outcome[g.id] && ghostPos(g, p) >= 0 && ghostPos(g, p) < 1)
+export const wardAt = (st: DefenseState, row: number, col: number) => st.wards.find((w) => w.row === row && w.col === col)
+export const onYard = (setup: DefenseSetup, st: DefenseState) => setup.ghosts.filter((g) => st.x[g.id] !== undefined && !st.outcome[g.id])
+/** Ghosts about to step in, for the warning marks at the right edge. */
+export const incoming = (setup: DefenseSetup, st: DefenseState, p: number) => setup.ghosts.filter((g) => !st.outcome[g.id] && st.x[g.id] === undefined && p >= g.at - WARNING && p < g.at)
+export const lanternsOut = (setup: DefenseSetup, st: DefenseState, p: number) => setup.lanterns.filter((l) => !st.collected.includes(l.id) && p >= l.at && p < l.at + l.life)
 
-/** The ghost closest to the house in a lane. */
-export const frontGhost = (setup: DefenseSetup, st: DefenseState, lane: Lane, p: number): Ghost | undefined =>
-  activeGhosts(setup, st, p)
-    .filter((g) => g.lane === lane)
-    .sort((a, b) => ghostPos(b, p) - ghostPos(a, p))[0]
-
-export type StrikeResult = 'banished' | 'wrong' | 'decoy' | 'empty'
-
-/** Use `item` on `lane`. Only the front ghost can be hit; only its counter banishes it. */
-export function strike(setup: DefenseSetup, st: DefenseState, lane: Lane, item: string, p: number): { state: DefenseState; result: StrikeResult; ghost?: Ghost } {
-  const g = frontGhost(setup, st, lane, p)
-  const isDecoy = (DECOYS as readonly string[]).includes(item)
-  if (!g) return { state: st, result: 'empty' }
-  if (COUNTERS[g.kind] === item) {
-    return {
-      state: { ...st, outcome: { ...st.outcome, [g.id]: 'banished' }, used: st.used.includes(item) ? st.used : [...st.used, item] },
-      result: 'banished',
-      ghost: g,
-    }
+export type PlaceResult = 'placed' | 'occupied' | 'poor' | 'recharging' | 'outside'
+/** Plant a packet on a tile. */
+export function place(setup: DefenseSetup, st: DefenseState, item: string, row: number, col: number, p: number): { state: DefenseState; result: PlaceResult } {
+  if (!setup.tray.includes(item) || row < 0 || row >= ROWS || col < 0 || col >= COLS) return { state: st, result: 'outside' }
+  if (wardAt(st, row, col)) return { state: st, result: 'occupied' }
+  if ((st.ready[item] ?? 0) > p) return { state: st, result: 'recharging' }
+  const cost = costOf(item)
+  if (st.prep < cost) return { state: st, result: 'poor' }
+  return {
+    state: {
+      ...st,
+      prep: st.prep - cost,
+      wards: [...st.wards, { item, row, col, charges: isDecoy(item) ? 1 : WARD_CHARGES }],
+      ready: { ...st.ready, [item]: p + RECHARGE },
+      decoysUsed: isDecoy(item) && !st.decoysUsed.includes(item) ? [...st.decoysUsed, item] : st.decoysUsed,
+    },
+    result: 'placed',
   }
-  if (isDecoy) return { state: { ...st, decoysUsed: st.decoysUsed.includes(item) ? st.decoysUsed : [...st.decoysUsed, item] }, result: 'decoy', ghost: g }
-  return { state: { ...st, wrong: st.wrong + 1 }, result: 'wrong', ghost: g }
 }
 
-/** Ghosts that reached the house by progress `p` get in. Returns the ones that just did. */
-export function settle(setup: DefenseSetup, st: DefenseState, p: number): { state: DefenseState; through: Ghost[] } {
-  const through = setup.ghosts.filter((g) => !st.outcome[g.id] && ghostPos(g, p) >= 1)
-  if (!through.length) return { state: st, through }
-  const outcome = { ...st.outcome }
-  for (const g of through) outcome[g.id] = 'through'
-  return { state: { ...st, outcome }, through }
+export function collect(setup: DefenseSetup, st: DefenseState, id: number, p: number): DefenseState {
+  const l = setup.lanterns.find((x) => x.id === id)
+  if (!l || st.collected.includes(id) || p < l.at || p >= l.at + l.life) return st
+  return { ...st, collected: [...st.collected, id], prep: st.prep + LANTERN_PREP }
+}
+
+export interface StepEvents {
+  banished: { ghost: Ghost; item: string }[]
+  knocked: { ghost: Ghost; item: string }[]
+  through: Ghost[]
+}
+
+/**
+ * Move the yard from st.p to p (never backwards). Steps are cut into small slices so a ghost never
+ * jumps over a ward, whatever the frame rate.
+ */
+export function step(setup: DefenseSetup, st: DefenseState, p: number): { state: DefenseState; events: StepEvents } {
+  const events: StepEvents = { banished: [], knocked: [], through: [] }
+  if (!(p > st.p)) return { state: st, events }
+  const SLICE = 0.002
+  let s: DefenseState = { ...st, x: { ...st.x }, slow: { ...st.slow }, outcome: { ...st.outcome }, ended: { ...st.ended }, wards: st.wards.map((w) => ({ ...w })), used: [...st.used] }
+  let t = st.p
+  while (t < p) {
+    const dt = Math.min(SLICE, p - t)
+    t += dt
+    s.prep += setup.settings.prepPerRun * dt
+    for (const g of setup.ghosts) {
+      if (s.outcome[g.id]) continue
+      if (s.x[g.id] === undefined) {
+        if (t >= g.at) s.x[g.id] = COLS
+        else continue
+      }
+      const speed = (COLS / g.travel) * ((s.slow[g.id] ?? 0) > t ? 0.4 : 1)
+      const before = s.x[g.id]
+      const after = before - speed * dt
+      s.x[g.id] = after
+      // A ward meets a ghost when the ghost's front reaches the ward's tile.
+      const w = s.wards.find((x) => x.row === g.row && x.charges > 0 && before > x.col + 0.5 && after <= x.col + 0.5)
+      if (w) {
+        if (COUNTERS[g.kind] === w.item) {
+          s.outcome[g.id] = 'banished'
+          s.ended[g.id] = { p: t, x: after }
+          w.charges -= 1
+          if (!s.used.includes(w.item)) s.used.push(w.item)
+          events.banished.push({ ghost: g, item: w.item })
+        } else {
+          w.charges = 0
+          s.wrong += 1
+          s.slow[g.id] = t + 0.02
+          events.knocked.push({ ghost: g, item: w.item })
+        }
+        s.wards = s.wards.filter((x) => x.charges > 0)
+      }
+      if (!s.outcome[g.id] && s.x[g.id] <= 0) {
+        s.outcome[g.id] = 'through'
+        s.ended[g.id] = { p: t, x: 0 }
+        events.through.push(g)
+      }
+    }
+  }
+  s = { ...s, p }
+  return { state: s, events }
 }
 
 export const tally = (setup: DefenseSetup, st: DefenseState) => {

@@ -40,7 +40,7 @@ React, Vite and TypeScript, with d3-geo and Natural Earth for an offline map, an
 - Game balance against real guidance: on the hardest level the bag could not hold every must-have. A property test now guarantees it always can.
 
 ### Accomplishments
-- 134 unit and property tests and 26 browser tests, all passing, including axe audits on every screen in four languages.
+- 133 unit and property tests and 26 browser tests, all passing, including axe audits on every screen in four languages.
 - Real public data, sourced guidance, no tracking, and it works with no signal.
 
 ### What we learned

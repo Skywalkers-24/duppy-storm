@@ -19,7 +19,7 @@ Every spooky effect must do a job: show urgency, draw attention to something mis
 ## Core loop
 1. A haunted intro, then pick a place and a real storm ("What if Maria hit here?").
 2. Pick a game and a difficulty (Easy, Normal, Duppy):
-   - **The Long Night**: the real storm track approaches on a map. On the right, **Duppy Defense**: storm ghosts (darkness, dry taps, a cut hand, no news) come down three lanes to the house, and the player stops each with the one kit item that answers it. Choice cards, the shelter-or-evacuate call and the meters stay. The UI gets darker, louder and more haunted as dread rises.
+   - **The Long Night**: the real storm track approaches on a map. On the right, **Duppy Defense**: a lane-defense yard (5 rows of tiles, the house on the left, five themes: village, beach, rainforest, harbour, hill town, each with its own storm). Storm ghosts (darkness, dry taps, a cut hand, no news) walk in from the right; the player spends prep points to plant kit items as wards, and each ward stops only the ghosts it answers. Lanterns give points. Choice cards, the shelter-or-evacuate call and the meters stay. The UI gets darker, louder and more haunted as dread rises.
    - **Grab & Go**: the storm is minutes away; belongings drift through the dark house and fade. Grab must-haves into a bag that is always too small.
    - **Flood Run**: lead the family through a flooding village to the shelter, low roads first.
 3. Fill in the household on one screen (or "Skip: typical family"). It sizes the game and the plan.

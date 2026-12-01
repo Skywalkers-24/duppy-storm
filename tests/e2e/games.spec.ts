@@ -7,7 +7,7 @@ test("The Long Night: a choice card appears under the map; the storm keeps movin
   await page.getByRole("button", { name: "Play: The Long Night" }).click()
   await page.getByRole("button", { name: "Skip: typical family" }).click()
   await expect(page.getByRole("heading", { name: "How to play" })).toBeVisible()
-  await expect(page.locator(".lane")).toHaveCount(3)
+  await expect(page.locator(".ytile")).toHaveCount(35)
   await page.getByRole("button", { name: "Play", exact: true }).click()
   await expect(page.getByRole("heading", { name: "How to play" })).toHaveCount(0)
   const card = page.locator(".choice-card")
@@ -21,29 +21,41 @@ test("The Long Night: a choice card appears under the map; the storm keeps movin
   await page.screenshot({ path: "e2e-artifacts/games-card.png" })
 })
 
-test("Duppy Defense: the right kit item sends a ghost away; the wrong one does not", async ({ page }) => {
+test("Duppy Defense: plant the right kit item in a ghost's row and it stops the ghost; the wrong one gets knocked over", async ({ page }) => {
   await page.goto("/?replaySeconds=40&intro=0&cards=0")
   // Gentle mode writes the answer under each ghost, so the test can read it.
   await page.getByRole("checkbox", { name: /Gentle mode/ }).check()
   await page.getByRole("button", { name: "Begin" }).click()
   await page.getByRole("button", { name: "Play: The Long Night" }).click()
   await page.getByRole("button", { name: "Skip: typical family" }).click()
-  await expect(page.locator(".lane")).toHaveCount(3)
+  await expect(page.locator(".ytile")).toHaveCount(35)
+  await expect(page.locator(".packet").first()).toBeVisible()
   await page.getByRole("button", { name: "Play", exact: true }).click()
-  const lane = page.locator(".lane.busy").first()
-  await expect(lane).toBeVisible({ timeout: 15_000 })
+  const ghost = page.locator(".dg").first()
+  await expect(ghost).toBeVisible({ timeout: 15_000 })
   await page.getByRole("button", { name: "Pause" }).click()
-  const label = (await lane.locator(".lane-ghost small").first().innerText()).trim()
-  const answer = label.split(" · ").at(-1)!
-  const wrong = page.locator(".def-item").filter({ hasNotText: answer }).first()
-  await wrong.click()
-  await lane.click()
-  await expect(page.locator(".def-note")).toContainText(/does not help|is no use/)
-  await page.locator(".def-item", { hasText: answer }).click()
-  await lane.click()
-  await expect(page.locator(".def-score")).toContainText("Stopped 1")
-  await expect(page.locator(".household")).toContainText("Must-haves")
+  const answer = (await ghost.locator(".dg-hint").innerText()).trim()
+  // Find the ghost's row from where it is drawn.
+  const gy = (await ghost.boundingBox())!.y + (await ghost.boundingBox())!.height / 2
+  let row = 0
+  for (let r = 0; r < 5; r++) {
+    const b = (await page.locator(".ytile").nth(r * 7).boundingBox())!
+    if (gy >= b.y && gy <= b.y + b.height) row = r
+  }
+  // A useless item further out gets knocked over; the right one nearer the house stops the ghost.
+  await page.locator(".packet").filter({ hasNotText: answer }).first().click()
+  await page.locator(".ytile").nth(row * 7 + 4).click()
+  await page.locator(".packet", { hasText: answer }).click()
+  await page.locator(".ytile").nth(row * 7 + 1).click()
+  await expect(page.locator(".ytile .ward")).toHaveCount(2)
   await page.screenshot({ path: "e2e-artifacts/defense.png" })
+  for (const theme of ["beach", "rainforest", "harbour", "hills", "village"]) {
+    await page.getByRole("combobox", { name: "Yard" }).selectOption(theme)
+    await page.screenshot({ path: `e2e-artifacts/yard-${theme}.png` })
+  }
+  await page.getByRole("button", { name: "Play", exact: true }).click()
+  await expect(page.locator(".def-score")).toContainText("Stopped 1", { timeout: 20_000 })
+  await expect(page.locator(".household")).toContainText("Must-haves 1 of")
 })
 
 

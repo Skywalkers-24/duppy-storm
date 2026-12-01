@@ -24,6 +24,15 @@ Player feedback: the earlier Long Night panels (a packing grid, then the Hold th
 10. Gentle mode SHALL slow ghosts and name the counter under each ghost.
 11. Lanes and items SHALL be native buttons, usable in either order (item then lane, or lane then item), with lane state in text.
 
+## Requirement 1b: The yard (second version, after player feedback that the lanes looked like a form)
+
+1. THE board SHALL be a lane-defense yard: 5 rows by 7 tiles, the house on the left, ghosts walking in from the right.
+2. THE player SHALL spend prep points to plant a kit packet on a tile; a ward of the right item SHALL stop the ghosts it answers (two charges); any other ghost SHALL knock it over.
+3. Lanterns SHALL appear on tiles; tapping that tile SHALL collect points. Packets SHALL recharge after planting.
+4. ON Easy a sensible player SHALL always have the points to stop every ghost.
+5. THE player SHALL choose one of five yards (village, beach, rainforest, harbour, hill town). Each SHALL show its own scenery and a storm (clouds, rain, gusts, debris, rising water in the sea yards) that grows with dread and stops moving in Gentle mode.
+6. EVERY tile SHALL be a native button named with its row, tile and contents; the ghosts in each row SHALL also be listed in text.
+
 ## Requirement 2: Grab & Go (replaces Duppy's Bag)
 
 1. Belongings SHALL drift through the dark house and fade; a tap SHALL grab one into the bag.

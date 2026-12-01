@@ -3,7 +3,6 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { categoryFor, dreadFor, stageFor } from '../../core/dread'
 import { buildReplay, pace, sample } from '../../core/storm'
 import {
-  DECOYS,
   DIFFICULTIES,
   bestKey,
   cardOptions,
@@ -14,7 +13,7 @@ import {
   type DecisionCard,
   type RunRecord,
 } from '../../core/game'
-import { GHOST_ART, emptyDefense, settle, setupDefense, strike, tally as defenseTally, type DefenseState, type GhostKind, type Lane } from '../../core/defense'
+import { GHOST_ART, collect, emptyDefense, isDecoy, place, setupDefense, step, tally as defenseTally, type DefenseState, type GhostKind } from '../../core/defense'
 import { METER_IDS, SHELTER_CARD_HOURS, SHELTER_DEADLINE_HOURS, keepWhenTrimmed, meters, shelterAdvice, slotsAfter, whisperCandidates, type ShelterChoice } from '../../core/night'
 import { STORMS } from '../../data/storms'
 import type { Key } from '../../i18n'
@@ -59,9 +58,9 @@ export function Replay() {
   const [runSeed, setRunSeed] = useState(() => Date.now() >>> 0)
   const cardsOn = useMemo(() => cardsEnabled(), [])
   const cards = useMemo(() => decisionCards(plan.timeline, true), [plan.timeline])
-  // ---- Duppy Defense: storm ghosts come down three lanes; the right kit item sends each one away ----
+  // ---- Duppy Defense: plant kit items on the yard; each one stops the storm ghosts it answers ----
   const defense0 = useMemo(() => setupDefense(plan, difficulty, rng(runSeed + 1), calm), [plan, difficulty, runSeed, calm])
-  const [defense, setDefense] = useState<DefenseState>(emptyDefense)
+  const [defense, setDefense] = useState<DefenseState>(() => emptyDefense(defense0))
   const defenseRef = useRef(defense)
   const [defNote, setDefNote] = useState('')
   /** What the player tapped on each choice card, keyed by the card hour. */
@@ -103,23 +102,24 @@ export function Replay() {
     }
   }
 
-  /** Use a kit item on a lane. The right one sends the ghost away and the item counts as packed. */
-  const onStrike = (lane: Lane, item: string) => {
-    const r = strike(defense0, defenseRef.current, lane, item, progressRef.current)
-    const itemName = t(((DECOYS as readonly string[]).includes(item) ? `decoy.${item}` : `kit.${item}`) as Key)
-    const ghostName = r.ghost ? t(`ghost.${r.ghost.kind}` as Key) : ''
-    defenseRef.current = r.state
-    setDefense(r.state)
-    if (r.result === 'banished') {
-      const room = evacuated ? Math.max(0, carSlots - packed.length) : Infinity
-      if (!packed.includes(item) && room > 0) addPacked([item])
-      addPackMark(progressRef.current)
+  const kitName = (item: string) => t((isDecoy(item) ? `decoy.${item}` : `kit.${item}`) as Key)
+  /** Plant a kit packet on a tile. */
+  const onPlace = (item: string, row: number, col: number) => {
+    const r = place(defense0, defenseRef.current, item, row, col, progressRef.current)
+    if (r.result === 'placed') {
+      defenseRef.current = r.state
+      setDefense(r.state)
       playUi('place')
-      setDefNote(t('def.banished', { ghost: ghostName, item: itemName }))
+      setDefNote(t('def.placed', { item: kitName(item), r: row + 1 }))
     } else {
       playUi('error')
-      setDefNote(t(r.result === 'empty' ? 'def.empty' : r.result === 'decoy' ? 'def.decoy' : 'def.wrong', { ghost: ghostName, item: itemName }))
+      setDefNote(t(`def.${r.result === 'outside' ? 'occupied' : r.result}` as Key, { item: kitName(item) }))
     }
+  }
+  const onCollect = (id: number) => {
+    defenseRef.current = collect(defense0, defenseRef.current, id, progressRef.current)
+    setDefense(defenseRef.current)
+    playUi('toggle')
   }
   // A broadcast chime each time a new card comes up.
   const cardKey = shelterOpen ? 'shelter' : card ? String(card.hoursBefore) : ''
@@ -149,10 +149,10 @@ export function Replay() {
   }, [setStage])
 
   // Refs let the animation loop read the latest values without restarting every frame.
-  const live = useRef({ packed, sound, calm, cards, shown, cardsOn, defense0 })
+  const live = useRef({ packed, sound, calm, cards, shown, cardsOn, defense0, evacuated, carSlots, t, kit: kitName })
   useEffect(() => {
-    live.current = { packed, sound, calm, cards, shown, cardsOn, defense0 }
-  }, [packed, sound, calm, cards, shown, cardsOn, defense0])
+    live.current = { packed, sound, calm, cards, shown, cardsOn, defense0, evacuated, carSlots, t, kit: kitName }
+  })
 
   useEffect(() => {
     if (!playing) return
@@ -169,12 +169,26 @@ export function Replay() {
       if (n >= 1) setPlaying(false)
       const h = sample(replay, pace(replay, n)).hoursToClosest
       const L = live.current
-      // Duppy Defense: a ghost that reaches the house gets in.
-      const r = settle(L.defense0, defenseRef.current, n)
-      if (r.through.length) {
-        defenseRef.current = r.state
-        setDefense(r.state)
-        setToast({ kind: r.through[0].kind, ok: false })
+      // Duppy Defense: the yard moves with the storm.
+      const r = step(L.defense0, defenseRef.current, n)
+      defenseRef.current = r.state
+      setDefense(r.state)
+      for (const b of r.events.banished) {
+        const room = L.evacuated ? Math.max(0, L.carSlots - L.packed.length) : Infinity
+        if (!L.packed.includes(b.item) && room > 0) {
+          L.packed = [...L.packed, b.item]
+          addPacked([b.item])
+        }
+        addPackMark(n)
+        playUi('place')
+        setDefNote(L.t('def.banished', { ghost: L.t(`ghost.${b.ghost.kind}` as Key), item: L.kit(b.item) }))
+      }
+      for (const k of r.events.knocked) {
+        playUi('error')
+        setDefNote(L.t('def.knocked', { ghost: L.t(`ghost.${k.ghost.kind}` as Key), item: L.kit(k.item) }))
+      }
+      if (r.events.through.length) {
+        setToast({ kind: r.events.through[0].kind, ok: false })
         playUi('lose')
         if (L.sound && !L.calm) synth.current.thunder()
       }
@@ -187,7 +201,7 @@ export function Replay() {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [playing, duration, replay])
+  }, [playing, duration, replay, addPacked, addPackMark])
 
   // Record dread at about 100 evenly spaced moments, for the chart on the results screen.
   useEffect(() => {
@@ -226,7 +240,7 @@ export function Replay() {
   const restart = () => {
     historyRef.current = []
     resetPacked()
-    defenseRef.current = emptyDefense()
+    defenseRef.current = emptyDefense(defense0)
     setDefense(defenseRef.current)
     setDefNote('')
     setRunSeed((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)
@@ -473,7 +487,7 @@ export function Replay() {
           {profile.mobilityNeeds ? ` · ♿` : ''} · {t(`house.${profile.houseType}` as Key)}
           {evacuated ? ` · ${t('bag.label', { used: packed.length, max: carSlots })}` : ''}
         </p>
-        <DefenseBoard t={t} setup={defense0} state={defense} progress={progress} calm={calm} started={started} note={defNote} onStrike={onStrike} />
+        <DefenseBoard t={t} setup={defense0} state={defense} progress={progress} calm={calm} started={started} note={defNote} dread={dread} onPlace={onPlace} onCollect={onCollect} />
       </div>
 
       {toast && (

@@ -20,7 +20,7 @@ Every season people promise to prepare, then buy water the day before the storm,
 
 | Game | What you do | What it teaches |
 |---|---|---|
-| **The Long Night** | A real NOAA hurricane track closes in on your town on an offline map. Beside it, **Duppy Defense**: storm ghosts (darkness, dry taps, a cut hand, no news, a dying phone) come down three lanes to your house. Pick the one kit item that answers each ghost and tap its lane before it gets in. Answer timed choice cards where real steps hide among myths and decide to shelter or evacuate. | Each kit item exists to answer a real problem |
+| **The Long Night** | A real NOAA hurricane track closes in on your town on an offline map. Beside it, **Duppy Defense**: a lane-defense yard in five themes (village, beach, rainforest, harbour, hill town), each with its own storm. Storm ghosts (darkness, dry taps, a cut hand, no news, a dying phone) walk toward your house; spend prep points to plant the kit item that stops each one, and tap lanterns for more. Answer timed choice cards where real steps hide among myths and decide to shelter or evacuate. | Each kit item exists to answer a real problem |
 | **Grab & Go** | The storm is minutes away. Your belongings drift through the dark house and fade. Tap to grab them into a bag that is always too small; decoys waste room. | Must-haves first, under pressure |
 | **Flood Run** | Lead your family through a flooding village to the shelter. Low roads flood first, power lines block streets, a neighbour needs a knock. | Never walk into flood water; leave early, on high ground |
 
@@ -80,7 +80,7 @@ No accounts, no analytics, no cookies. Your household and plan stay in your brow
 
 ## Tests
 
-- **134 unit and property tests** (Vitest + fast-check, 19 files): dread maths, the plan generator, all three games (one counter per ghost, every must-have gets a ghost, Easy always defendable, the Grab & Go bag never overflows) (scores, bag fitting and weight, flood maps always winnable, water only rising), saved-state recovery, the live-storm parser, AI request validation and output filtering, caps, key isolation, colour contrast and translation completeness.
+- **133 unit and property tests** (Vitest + fast-check, 19 files): dread maths, the plan generator, all three games (one counter per ghost, every must-have gets a ghost, Easy always defendable, the Grab & Go bag never overflows) (scores, bag fitting and weight, flood maps always winnable, water only rising), saved-state recovery, the live-storm parser, AI request validation and output filtering, caps, key isolation, colour contrast and translation completeness.
 - **26 browser tests** (Playwright on a Pixel 7 profile and two desktop sizes): the full flow, every dread stage, all three games, offline reload, Gentle mode, the Sound switch, large text, no broken images, and axe audits on every screen in four languages.
 
 ## Data and credits

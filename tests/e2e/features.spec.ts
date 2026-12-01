@@ -33,7 +33,7 @@ test('Gentle mode names the right kit item under each ghost', async ({ page }) =
   await page.getByRole('button', { name: 'Play: The Long Night' }).click()
   await page.getByRole('button', { name: 'Skip: typical family' }).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
-  await expect(page.locator('.lane-ghost small').first()).toContainText(' · ', { timeout: 15_000 })
+  await expect(page.locator('.dg-hint').first()).toBeVisible({ timeout: 15_000 })
 })
 
 test('Random household makes a new plan and opens the game', async ({ page }) => {

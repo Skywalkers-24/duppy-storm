@@ -19,7 +19,7 @@ Dread (0 to 100) is computed from distance and wind (`src/core/dread.ts`). `stag
 
 ## Rules
 1. **Effects serve the task.** Missing critical items pulse and whisper ("You forgot the water..."). Packed items stay calm. If an effect does not help the player notice, remember or act, cut it.
-2. **Palette comes from `themes.ts` only.** Components read CSS variables (`--bg --fg --card --muted --accent --on-accent`). No hard-coded colours in components, except map water/land and the share card.
+2. **Palette comes from `themes.ts` only.** Components read CSS variables (`--bg --fg --card --muted --accent --on-accent`). No hard-coded colours in components, except map water/land, the Duppy Defense yard (a painted scene with five themes) and the share card.
 3. **Type.** `Nunito` for reading, `Special Elite` (typewriter) for titles, numbers and whispers. Nothing smaller than 14 px.
 4. **Motion.** CSS keyframes and canvas only. 60 fps target on a mid-range phone: keep the rain under 600 drops, and do not recompute map paths per frame (only the storm marker moves).
 5. **Sound.** Synthesised with Web Audio. Wind is band-passed noise, thunder is low-passed noise with an envelope, drone is a 48 Hz sine. No samples.

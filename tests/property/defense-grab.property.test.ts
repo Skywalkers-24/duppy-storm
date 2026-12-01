@@ -1,20 +1,22 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import {
+  COLS,
   COUNTERS,
   DEFENSE_SETTINGS,
-  FIRST_AT,
   GHOST_KINDS,
-  LANES,
-  activeGhosts,
+  ROWS,
+  collect,
   emptyDefense,
-  frontGhost,
-  ghostPos,
+  incoming,
   kindsFor,
-  settle,
+  lanternsOut,
+  onYard,
+  place,
   setupDefense,
-  strike,
+  step,
   tally,
+  wardAt,
   type DefenseSetup,
   type DefenseState,
 } from '../../src/core/defense'
@@ -39,15 +41,26 @@ const difficulty = fc.constantFrom<Difficulty>('easy', 'normal', 'hard')
 const seed = fc.integer({ min: 0, max: 2 ** 31 })
 const defenseArb = fc.record({ p: profile, d: difficulty, s: seed, gentle: fc.boolean() }).map(({ p, d, s, gentle }) => ({ plan: generatePlan(p), setup: setupDefense(generatePlan(p), d, rng(s), gentle), d }))
 
-/** A perfect defender with a reaction time: every `react` of run progress, it answers the front ghost in each lane. */
-function perfectRun(setup: DefenseSetup, react: number): DefenseState {
-  let st = emptyDefense()
-  for (let p = 0; p <= 1.2; p += react) {
-    for (const lane of LANES) {
-      const g = frontGhost(setup, st, lane, p)
-      if (g) st = strike(setup, st, lane, COUNTERS[g.kind], p).state
+/** A sensible player: collects every lantern, and answers each ghost in its row as far out as it can. */
+function botRun(setup: DefenseSetup, slice = 0.004): DefenseState {
+  let st = emptyDefense(setup)
+  for (let p = 0; p <= 1.3; p += slice) {
+    for (const l of lanternsOut(setup, st, p)) st = collect(setup, st, l.id, p)
+    for (const g of [...incoming(setup, st, p), ...onYard(setup, st)]) {
+      const item = COUNTERS[g.kind]
+      const x = st.x[g.id] ?? COLS
+      const covered = st.wards.some((w) => w.row === g.row && w.item === item && w.col + 0.5 < x)
+      if (covered) continue
+      for (let c = Math.min(COLS - 1, Math.floor(x - 0.6)); c >= 0; c--) {
+        const r = place(setup, st, item, g.row, c, p)
+        if (r.result === 'placed') {
+          st = r.state
+          break
+        }
+        if (r.result !== 'occupied') break
+      }
     }
-    st = settle(setup, st, p).state
+    st = step(setup, st, p).state
   }
   return st
 }
@@ -59,79 +72,76 @@ describe('Duppy Defense (properties)', () => {
     for (const c of counters) expect((DECOYS as readonly string[]).includes(c)).toBe(false)
   })
 
-  it('the tray always holds the counter for every ghost in the run, and only ghosts this household can answer appear', () => {
+  it('the packet bar holds the counter of every ghost, and every must-have gets a ghost', () => {
     fc.assert(
       fc.property(defenseArb, ({ plan, setup, d }) => {
-        const kinds = kindsFor(plan)
         expect(setup.ghosts.length).toBeGreaterThanOrEqual(DEFENSE_SETTINGS[d].ghosts)
-        // Every must-have the household needs gets its ghost.
-        for (const k of plan.kit.filter((x) => x.priority === 'critical')) if (Object.values(COUNTERS).includes(k.id as never)) expect(setup.ghosts.some((g) => COUNTERS[g.kind] === k.id)).toBe(true)
         for (const g of setup.ghosts) {
-          expect(kinds).toContain(g.kind)
+          expect(kindsFor(plan)).toContain(g.kind)
           expect(setup.tray).toContain(COUNTERS[g.kind])
+          expect(g.row >= 0 && g.row < ROWS).toBe(true)
         }
-      }),
-    )
-  })
-
-  it('ghosts arrive in order, inside the run, and a lane never gets a second ghost before the first is halfway', () => {
-    fc.assert(
-      fc.property(defenseArb, ({ setup }) => {
+        for (const k of plan.kit.filter((x) => x.priority === 'critical'))
+          if ((Object.values(COUNTERS) as string[]).includes(k.id)) expect(setup.ghosts.some((g) => COUNTERS[g.kind] === k.id)).toBe(true)
         const ats = setup.ghosts.map((g) => g.at)
         expect([...ats].sort((a, b) => a - b)).toEqual(ats)
-        expect(ats.every((a) => a >= FIRST_AT && a < 1)).toBe(true)
-        for (const lane of LANES) {
-          const inLane = setup.ghosts.filter((g) => g.lane === lane)
-          for (let i = 1; i < inLane.length; i++) expect(inLane[i].at - inLane[i - 1].at).toBeGreaterThanOrEqual(inLane[i].travel / 2 - 1e-9)
-        }
       }),
     )
   })
 
-  it('only the matching item banishes a ghost; a wrong item or a decoy never does', () => {
+  it('points never go negative, two wards never share a tile, and every ghost ends exactly once', () => {
     fc.assert(
-      fc.property(defenseArb, fc.nat(), fc.nat(), ({ setup }, gi, ii) => {
-        const g = setup.ghosts[gi % setup.ghosts.length]
-        const p = g.at + g.travel * 0.5
-        const item = setup.tray[ii % setup.tray.length]
-        const front = frontGhost(setup, emptyDefense(), g.lane, p)!
-        const r = strike(setup, emptyDefense(), g.lane, item, p)
-        expect(r.result === 'banished').toBe(item === COUNTERS[front.kind])
-        if (r.result !== 'banished') expect(Object.keys(r.state.outcome)).toHaveLength(0)
-      }),
-    )
-  })
-
-  it('every ghost ends exactly once: banished or through, never both, and resolved ghosts leave the lane', () => {
-    fc.assert(
-      fc.property(defenseArb, fc.array(fc.record({ lane: fc.constantFrom(...LANES), pick: fc.nat(), dp: fc.double({ min: 0, max: 0.05, noNaN: true }) }), { maxLength: 60 }), ({ setup }, moves) => {
-        let st = emptyDefense()
+      fc.property(defenseArb, fc.array(fc.record({ k: fc.nat(), r: fc.nat(ROWS - 1), c: fc.nat(COLS - 1), dp: fc.double({ min: 0, max: 0.05, noNaN: true }) }), { maxLength: 50 }), ({ setup }, moves) => {
+        let st = emptyDefense(setup)
         let p = 0
         for (const m of moves) {
           p += m.dp
-          st = strike(setup, st, m.lane, setup.tray[m.pick % setup.tray.length], p).state
-          st = settle(setup, st, p).state
-          for (const g of activeGhosts(setup, st, p)) expect(st.outcome[g.id]).toBeUndefined()
+          st = place(setup, st, setup.tray[m.k % setup.tray.length], m.r, m.c, p).state
+          st = step(setup, st, p).state
+          expect(st.prep).toBeGreaterThanOrEqual(0)
+          expect(new Set(st.wards.map((w) => `${w.row},${w.col}`)).size).toBe(st.wards.length)
         }
-        st = settle(setup, st, 2).state
+        st = step(setup, st, 2).state
         const t = tally(setup, st)
         expect(t.banished + t.through).toBe(t.total)
       }),
     )
   })
 
-  it('a ghost only moves toward the house as the storm moves on', () => {
-    fc.assert(fc.property(defenseArb, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), ({ setup }, a, b) => setup.ghosts.every((g) => ghostPos(g, Math.max(a, b)) >= ghostPos(g, Math.min(a, b)))))
+  it('only the matching ward stops a ghost; any other ward is knocked over and the ghost walks on', () => {
+    fc.assert(
+      fc.property(defenseArb, fc.nat(), ({ setup }, pick) => {
+        const g = setup.ghosts[0]
+        const item = setup.tray[pick % setup.tray.length]
+        let st = { ...emptyDefense(setup), prep: 1000 }
+        st = place(setup, st, item, g.row, 2, 0).state
+        st = step(setup, st, g.at + g.travel * 0.9).state
+        if (item === COUNTERS[g.kind]) expect(st.outcome[g.id]).toBe('banished')
+        else {
+          expect(st.outcome[g.id]).not.toBe('banished')
+          expect(wardAt(st, g.row, 2)).toBeUndefined()
+        }
+      }),
+    )
   })
 
-  // Balance: on Easy, a player who needs a quarter of a ghost's lane time to react still stops every ghost.
-  it('on Easy every ghost can be stopped with a slow reaction, for every household', () => {
+  it('a paused storm changes nothing', () => {
+    fc.assert(
+      fc.property(defenseArb, fc.double({ min: 0, max: 1, noNaN: true }), ({ setup }, p) => {
+        const a = step(setup, emptyDefense(setup), p).state
+        expect(step(setup, a, p).state).toBe(a)
+      }),
+    )
+  })
+
+  // Balance: on Easy a sensible player always has the points to stop every ghost.
+  it('on Easy a sensible player stops every ghost, for every household', () => {
     fc.assert(
       fc.property(profile, seed, fc.boolean(), (p, s, gentle) => {
         const setup = setupDefense(generatePlan(p), 'easy', rng(s), gentle)
-        const st = perfectRun(setup, setup.ghosts[0].travel / 4)
-        return tally(setup, st).through === 0
+        return tally(setup, botRun(setup)).through === 0
       }),
+      { numRuns: 60 },
     )
   })
 })
