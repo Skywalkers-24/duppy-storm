@@ -108,6 +108,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (id: string) => setPacked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
     [],
   )
+  const addPacked = useCallback((ids: string[]) => setPacked((p) => [...p, ...ids.filter((id) => !p.includes(id))]), [])
   const trimPacked = useCallback((keep: string[]) => setPacked((p) => p.filter((id) => keep.includes(id))), [])
   const addPackMark = useCallback((p: number) => setPackMarks((m) => [...m, p]), [])
   // Read the latest best scores from a ref so two saves in one tick compare against each other.
@@ -158,6 +159,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setStage,
     packed,
     togglePacked,
+    addPacked,
     resetPacked,
     trimPacked,
     history,

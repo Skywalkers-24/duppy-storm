@@ -40,6 +40,8 @@ export interface AppCtx extends Persisted {
   /** Items the player packed during the storm game (not saved). */
   packed: string[]
   togglePacked: (id: string) => void
+  /** Add kit items (Hold the House: a finished job brings its supplies). */
+  addPacked: (ids: string[]) => void
   resetPacked: () => void
   /** Keep only these packed items (evacuating halves the bag). */
   trimPacked: (keep: string[]) => void

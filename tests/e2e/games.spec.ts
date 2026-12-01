@@ -7,8 +7,9 @@ test("The Long Night: a choice card appears under the map; the storm keeps movin
   await page.getByRole("button", { name: "Play: The Long Night" }).click()
   await page.getByRole("button", { name: "Skip: typical family" }).click()
   await expect(page.getByRole("heading", { name: "How to play" })).toBeVisible()
-  await expect(page.locator(".bag")).toHaveText("Bag 0 of 8")
-  await expect(page.locator(".pack.decoy")).toHaveCount(6)
+  // Typical family: 2 adults and 1 child are the team; 14 jobs, the car, and 3 traps on Normal.
+  await expect(page.locator(".crew-member")).toHaveCount(3)
+  await expect(page.locator(".task")).toHaveCount(18)
   await page.getByRole("button", { name: "Play", exact: true }).click()
   await expect(page.getByRole("heading", { name: "How to play" })).toHaveCount(0)
   const card = page.locator(".choice-card")
@@ -22,15 +23,26 @@ test("The Long Night: a choice card appears under the map; the storm keeps movin
   await page.screenshot({ path: "e2e-artifacts/games-card.png" })
 })
 
-test('the bag limit stops you packing more than it holds', async ({ page }) => {
-  await page.goto('/?replaySeconds=20&intro=0&cards=0')
-  await page.getByRole('button', { name: 'Begin' }).click()
-  await page.getByRole('button', { name: 'Play: The Long Night' }).click()
-  await page.getByRole('button', { name: 'Skip: typical family' }).click()
-  const items = page.locator('.pack')
-  for (let i = 0; i < 9; i++) await items.nth(i).click()
-  await expect(page.locator('.bag')).toHaveText('Bag 8 of 8')
-  await expect(page.getByText('Your bag is full', { exact: false })).toBeVisible()
+test("Hold the House: a job takes a person and hours, then gives its supplies; full hands say so", async ({ page }) => {
+  await page.goto("/?replaySeconds=40&intro=0&cards=0")
+  await page.getByRole("button", { name: "Begin" }).click()
+  await page.getByRole("button", { name: "Play: The Long Night" }).click()
+  await page.getByRole("button", { name: "Skip: typical family" }).click()
+  // Jobs can be planned before Play: the fastest free adult takes the food run.
+  await page.getByRole("button", { name: /^Buy food that keeps/ }).click()
+  await expect(page.getByRole("button", { name: /^Buy food that keeps/ })).toHaveAttribute("aria-pressed", "true")
+  await expect(page.locator(".house-status")).toContainText("Adult 1 started: Buy food that keeps")
+  await page.getByRole("button", { name: /^Hardware store/ }).click()
+  // Both adults are out; the child cannot go to a shop.
+  await page.getByRole("button", { name: /^Pharmacy/ }).click()
+  await expect(page.locator(".house-status")).toHaveText("Everyone who can do this is busy.")
+  // The child can do light jobs.
+  await page.getByRole("button", { name: /^Find and test the radio/ }).click()
+  await expect(page.locator(".crew-member.busy")).toHaveCount(3)
+  await page.getByRole("button", { name: "Play", exact: true }).click()
+  await expect(page.getByRole("button", { name: /^Find and test the radio/ })).toHaveClass(/done/, { timeout: 15_000 })
+  await expect(page.locator(".household")).toContainText("Must-haves 1 of")
+  await page.screenshot({ path: "e2e-artifacts/house-board.png" })
 })
 
 

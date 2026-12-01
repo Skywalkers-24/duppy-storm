@@ -19,7 +19,7 @@ Every spooky effect must do a job: show urgency, draw attention to something mis
 ## Core loop
 1. A haunted intro, then pick a place and a real storm ("What if Maria hit here?").
 2. Pick a game and a difficulty (Easy, Normal, Duppy):
-   - **The Long Night**: the real storm track approaches on a map. Pack must-haves before landfall, answer timed choice cards (real steps mixed with myths), decide to shelter or evacuate, survive surprise events. The UI gets darker, louder and more haunted as dread rises.
+   - **The Long Night**: the real storm track approaches on a map. On the right, **Hold the House**: the household are the workers, every preparation job costs hours, and shops, water, power and outdoor work close at fixed hours before landfall. Answer timed choice cards (real steps mixed with myths), decide to shelter or evacuate, survive surprise events, then read the night report of what held. The UI gets darker, louder and more haunted as dread rises.
    - **Duppy's Bag**: a packing puzzle. Items are shapes with real weights; the bag is always too small.
    - **Flood Run**: lead the family through a flooding village to the shelter, low roads first.
 3. Fill in the household on one screen (or "Skip: typical family"). It sizes the game and the plan.

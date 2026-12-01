@@ -20,6 +20,8 @@ export interface MeterInput {
   mythsPicked: number
   eventsOk: number
   eventsBad: number
+  /** Non-negative boosts from finished house tasks (Hold the House). */
+  extra?: Partial<Meters>
 }
 
 export interface Meters {
@@ -70,7 +72,8 @@ export function meters(i: MeterInput): Meters {
   // Morale: light, news and handled surprises keep people going; failures and traps wear them down.
   const morale = 60 + (has.has('radio') ? 10 : 0) + (has.has('blankets') ? 5 : 0) + (has.has('first_aid') ? 5 : 0) + 8 * ok - 15 * bad - 8 * myths
 
-  return { power: clamp(power), supplies: clamp(supplies), shelter: clamp(shelter), morale: clamp(morale) }
+  const x = (k: keyof Meters) => Math.max(0, Number.isFinite(i.extra?.[k]) ? (i.extra?.[k] as number) : 0)
+  return { power: clamp(power + x('power')), supplies: clamp(supplies + x('supplies')), shelter: clamp(shelter + x('shelter')), morale: clamp(morale + x('morale')) }
 }
 
 /* ------------------------------------------------------------------ */

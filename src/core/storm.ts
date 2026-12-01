@@ -90,3 +90,18 @@ export function sample(r: Replay, progress: number): Sample {
     distanceKm: haversineKm(pos, r.user),
   }
 }
+
+/** Share of the replay's running time spent before closest approach, for every storm. */
+export const BEFORE_SHARE = 0.75
+/**
+ * Replay progress (real time) to track progress (storm time). Storm windows differ a lot (Ivan has
+ * 72 h before and 246 h after), so without this most of a run could be spent after the storm.
+ * Maps 0 to 0, 1 to 1, never decreases, and reaches closest approach at BEFORE_SHARE.
+ */
+export function pace(r: Pick<Replay, 'startMs' | 'endMs' | 'closestMs'>, progress: number): number {
+  const p = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0))
+  const span = r.endMs - r.startMs
+  if (!(span > 0)) return p
+  const c = Math.min(1, Math.max(0, (r.closestMs - r.startMs) / span))
+  return p <= BEFORE_SHARE ? (c * p) / BEFORE_SHARE : c + ((1 - c) * (p - BEFORE_SHARE)) / (1 - BEFORE_SHARE)
+}

@@ -1,9 +1,8 @@
 import { Droplets, Heart, House, Pause, Play, RotateCcw, Zap, type LucideIcon } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { categoryFor, dreadFor, stageFor } from '../../core/dread'
-import { buildReplay, sample } from '../../core/storm'
+import { buildReplay, pace, sample } from '../../core/storm'
 import {
-  DECOYS,
   DIFFICULTIES,
   bestKey,
   cardOptions,
@@ -12,12 +11,12 @@ import {
   pickEvents,
   rng,
   scoreRecord,
-  shuffle,
   type DecisionCard,
   type RunRecord,
   type StormEvent,
 } from '../../core/game'
-import { METER_IDS, PACKING_CLOSES_HOURS, SHELTER_CARD_HOURS, SHELTER_DEADLINE_HOURS, keepWhenTrimmed, meters, shelterAdvice, slotsAfter, whisperCandidates, type ShelterChoice } from '../../core/night'
+import { advance, boosts, closeLocked, emptyHouse, nightReport, setupHouse, startTask, stopTask, trapsDone, type HouseState } from '../../core/house'
+import { METER_IDS, SHELTER_CARD_HOURS, SHELTER_DEADLINE_HOURS, keepWhenTrimmed, meters, shelterAdvice, slotsAfter, whisperCandidates, type ShelterChoice } from '../../core/night'
 import { STORMS } from '../../data/storms'
 import type { Key } from '../../i18n'
 import { HowTo } from '../components/HowTo'
@@ -26,7 +25,8 @@ import { loadStormMap } from '../components/load-map'
 import { useApp } from '../ctx'
 import { playUi } from '../audio/ui-sound'
 import { img, mascotFor, scene } from '../assets'
-import { DecoyIcon, KitIcon } from "../components/KitIcon"
+import { HouseBoard } from '../components/HouseBoard'
+import { workerName } from '../worker-name'
 import { Cracks, Flashlight, Lightning, RainCanvas } from '../effects/Effects'
 
 // The map brings the 50m world data (the biggest asset), so it loads only when the replay opens.
@@ -46,7 +46,7 @@ type Toast = { event: StormEvent; ok: boolean }
 const METER_ICON: Record<(typeof METER_IDS)[number], LucideIcon> = { power: Zap, supplies: Droplets, shelter: House, morale: Heart }
 
 export function Replay() {
-  const { t, go, stormId, user, calm, sound, plan, packed, togglePacked, setStage, placeName, setHistory, addPackMark, resetPacked, difficulty, badges, stormsDone, saveResult, setRun, profile, trimPacked } = useApp()
+  const { t, go, stormId, user, calm, sound, plan, packed, addPacked, setStage, placeName, setHistory, addPackMark, resetPacked, difficulty, badges, stormsDone, saveResult, setRun, profile, trimPacked } = useApp()
   const storm = STORMS.find((s) => s.id === stormId) ?? STORMS[0]
   const replay = useMemo(() => buildReplay(storm, user), [storm, user])
   const settings = DIFFICULTIES[difficulty]
@@ -62,7 +62,12 @@ export function Replay() {
   const cardsOn = useMemo(() => cardsEnabled(), [])
   const cards = useMemo(() => decisionCards(plan.timeline, true), [plan.timeline])
   const events = useMemo(() => pickEvents(plan, settings.events, rng(runSeed + 1)), [plan, settings.events, runSeed])
-  const decoys = useMemo(() => shuffle(DECOYS, rng(runSeed + 2)).slice(0, settings.decoys), [settings.decoys, runSeed])
+  // ---- Hold the House: the household works through timed tasks; the storm is the clock ----
+  const windowHours = useMemo(() => sample(replay, 0).hoursToClosest, [replay])
+  const house0 = useMemo(() => setupHouse(plan, profile, difficulty, windowHours, rng(runSeed + 2)), [plan, profile, difficulty, windowHours, runSeed])
+  const [house, setHouse] = useState<HouseState>(emptyHouse)
+  const houseRef = useRef(house)
+  const [houseNote, setHouseNote] = useState('')
   /** What the player tapped on each choice card, keyed by the card hour. */
   const [picks, setPicks] = useState<Record<number, string[]>>({})
   /** Cards only appear once the player has pressed Play. */
@@ -70,14 +75,15 @@ export function Replay() {
   const progressRef = useRef(0)
   const [eventsSeen, setEventsSeen] = useState<{ id: string; ok: boolean }[]>([])
   const [toast, setToast] = useState<Toast | null>(null)
-  const [bagMsg, setBagMsg] = useState<Key | null>(null)
   /** Card hours that have been on screen. Cards the replay starts past are never shown, so they do not count. */
   const [shown, setShown] = useState<number[]>([])
   /** Shelter or evacuate: null until answered. Past the deadline with no answer, the player stays (see shelterAuto). */
   const [shelterPick, setShelterPick] = useState<ShelterChoice | null>(null)
   const optionsFor = (c: DecisionCard) => cardOptions(c, settings.mythsPerCard, rng(runSeed + Math.round(c.hoursBefore * 7919)))
 
-  const s = sample(replay, progress)
+  // Three quarters of the run happen before closest approach, whatever the storm (see pace()).
+  const trackP = pace(replay, progress)
+  const s = sample(replay, trackP)
   const dread = dreadFor(s.distanceKm, s.kt)
   const stage = stageFor(dread)
   const cat = categoryFor(s.kt)
@@ -89,14 +95,45 @@ export function Replay() {
   const shelterAuto = shelterPick === null && cardsOn && started && s.hoursToClosest <= SHELTER_DEADLINE_HOURS
   const shelter: ShelterChoice | null = shelterAuto ? 'stay' : shelterPick
   const mustHaveIds = plan.kit.filter((k) => k.priority === 'critical').map((k) => k.id)
-  // The bag always holds at least the must-haves, so a full score is possible on every difficulty.
+  // At home everything you got stays with you. Evacuating means the car holds only so much, must-haves first.
   const baseSlots = Math.max(settings.slots, mustHaveIds.length)
-  const slots = slotsAfter(baseSlots, shelter, mustHaveIds.length)
+  const evacuated = shelter === 'go'
+  const carSlots = slotsAfter(baseSlots, 'go', mustHaveIds.length)
   const shelterOpen = cardsOn && started && shelter === null && s.hoursToClosest <= SHELTER_CARD_HOURS
   const shelterRight = shelterAdvice(profile)
   const chooseShelter = (c: ShelterChoice) => {
     setShelterPick(c)
-    if (c === 'go') trimPacked(keepWhenTrimmed(packed, mustHaveIds, slotsAfter(baseSlots, 'go', mustHaveIds.length)))
+    if (c === 'go') {
+      trimPacked(keepWhenTrimmed(packed, mustHaveIds, carSlots))
+      // Work on the house stops when you leave it.
+      let h = houseRef.current
+      for (const t of house0.tasks) if (t.home) h = stopTask(h, t.id)
+      houseRef.current = h
+      setHouse(h)
+    }
+  }
+
+  /** Tap a job: start it with the fastest free person, or stop it (the work done so far is kept). */
+  const onTask = (id: string) => {
+    const cur = houseRef.current
+    const task = house0.tasks.find((x) => x.id === id)
+    if (!task) return
+    if (cur.jobs.some((j) => j.task === id)) {
+      houseRef.current = stopTask(cur, id)
+      setHouse(houseRef.current)
+      setHouseNote(t('house.stopped', { task: t(`task.${id}` as Key) }))
+      return
+    }
+    const r = startTask(house0, cur, id, s.hoursToClosest, evacuated)
+    if (r.error) {
+      setHouseNote(t(`house.err.${r.error}` as Key, { task: t(`task.${id}` as Key) }))
+      playUi('error')
+      return
+    }
+    houseRef.current = r.state
+    setHouse(r.state)
+    playUi('place')
+    setHouseNote(t('house.started', { who: r.worker ? workerName(t, r.worker) : '', task: t(`task.${id}` as Key) }))
   }
   // A broadcast chime each time a new card comes up.
   const cardKey = shelterOpen ? 'shelter' : card ? String(card.hoursBefore) : ''
@@ -126,26 +163,53 @@ export function Replay() {
   }, [setStage])
 
   // Refs let the animation loop read the latest values without restarting every frame.
-  const live = useRef({ events, eventsSeen, packed, sound, calm, cards, shown, cardsOn })
+  const live = useRef({ events, eventsSeen, packed, sound, calm, cards, shown, cardsOn, house0, evacuated, carSlots, t })
   useEffect(() => {
-    live.current = { events, eventsSeen, packed, sound, calm, cards, shown, cardsOn }
-  }, [events, eventsSeen, packed, sound, calm, cards, shown, cardsOn])
+    live.current = { events, eventsSeen, packed, sound, calm, cards, shown, cardsOn, house0, evacuated, carSlots, t }
+  }, [events, eventsSeen, packed, sound, calm, cards, shown, cardsOn, house0, evacuated, carSlots, t])
 
   useEffect(() => {
     if (!playing) return
     let raf = 0
-    let last = performance.now()
+    let last = -1
     const tick = (now: number) => {
+      if (last < 0) last = now
       // Cap the step: a background tab pauses frames, and a huge step would skip every card and event.
       const dt = Math.min(now - last, 100)
       last = now
+      const prevH = sample(replay, pace(replay, progressRef.current)).hoursToClosest
       const n = Math.min(1, progressRef.current + dt / duration)
       progressRef.current = n
       setProgress(n)
       if (n >= 1) setPlaying(false)
       // Surprise events: the kit packed at that moment decides how it goes.
-      const h = sample(replay, n).hoursToClosest
+      const h = sample(replay, pace(replay, n)).hoursToClosest
       const L = live.current
+      // Hold the House: the household works while the storm moves. Finished jobs add their kit at once,
+      // so a surprise event in the same frame already sees it.
+      const before = houseRef.current
+      const r = advance(L.house0, before, prevH, h)
+      const next = closeLocked(L.house0, r.state, h)
+      if (next !== before) {
+        houseRef.current = next
+        setHouse(next)
+        if (r.finished.length) {
+          const gained = L.house0.tasks.filter((x) => r.finished.includes(x.id)).flatMap((x) => x.gives)
+          const room = L.evacuated ? Math.max(0, L.carSlots - L.packed.length) : Infinity
+          const fresh = [...new Set(gained)].filter((id) => !L.packed.includes(id)).slice(0, room)
+          if (fresh.length) {
+            L.packed = [...L.packed, ...fresh]
+            addPacked(fresh)
+          }
+          addPackMark(n)
+          playUi('place')
+          setHouseNote(L.t('house.finished', { task: L.t(`task.${r.finished[0]}` as Key) }))
+        }
+        if (r.failed.length) {
+          playUi('error')
+          setHouseNote(L.t('house.failed', { task: L.t(`task.${r.failed[0]}` as Key) }))
+        }
+      }
       const due = L.cardsOn ? L.cards.filter((c) => h <= c.hoursBefore).at(-1) : undefined
       if (due && !L.shown.includes(due.hoursBefore)) {
         L.shown = [...L.shown, due.hoursBefore]
@@ -163,7 +227,7 @@ export function Replay() {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [playing, duration, replay])
+  }, [playing, duration, replay, addPacked, addPackMark])
 
   // Record dread at about 100 evenly spaced moments, for the chart on the results screen.
   useEffect(() => {
@@ -202,6 +266,9 @@ export function Replay() {
   const restart = () => {
     historyRef.current = []
     resetPacked()
+    houseRef.current = emptyHouse()
+    setHouse(houseRef.current)
+    setHouseNote('')
     setRunSeed((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)
     setPicks({})
     setShown([])
@@ -243,26 +310,6 @@ export function Replay() {
     return () => window.clearTimeout(id)
   }, [toast])
 
-  const packingClosed = started && s.hoursToClosest <= PACKING_CLOSES_HOURS
-  // One timer for the bag message, so a second tap is not cut short by the first one.
-  const msgTimer = useRef(0)
-  useEffect(() => () => window.clearTimeout(msgTimer.current), [])
-  const flashBagMsg = (k: Key) => {
-    setBagMsg(k)
-    playUi('error')
-    window.clearTimeout(msgTimer.current)
-    msgTimer.current = window.setTimeout(() => setBagMsg(null), 2500)
-  }
-  const pack = (id: string) => {
-    if (packingClosed) return flashBagMsg('bag.closed')
-    const isIn = packed.includes(id)
-    if (!isIn && packed.length >= slots) return flashBagMsg('bag.full')
-    if (!isIn) {
-      addPackMark(progress)
-      playUi("place")
-    }
-    togglePacked(id)
-  }
 
   const critical = plan.kit.filter((k) => k.priority === 'critical')
   const missing = whisperCandidates(plan, packed)
@@ -276,16 +323,11 @@ export function Replay() {
     mythsPicked: tally.mythsPicked.length,
     eventsOk: eventsSeen.filter((e) => e.ok).length,
     eventsBad: eventsSeen.filter((e) => !e.ok).length,
+    extra: boosts(house0, house, evacuated),
   })
-  const kitItems = [...plan.kit].filter((k) => k.priority !== 'normal').sort((a, b) => (a.priority === b.priority ? 0 : a.priority === 'critical' ? -1 : 1))
-  // Useless items are mixed into the grid on Normal and Duppy difficulty.
-  const grid = useMemo(() => {
-    const kits = kitItems.map((k) => ({ kind: 'kit' as const, k }))
-    if (decoys.length === 0) return kits
-    return shuffle([...kits, ...decoys.map((id) => ({ kind: 'decoy' as const, id }))], rng(runSeed + 3))
-    // kitItems is derived from plan.kit
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.kit, decoys, runSeed])
+  const traps = trapsDone(house0, house)
+  // The night report: once the storm has passed, what it tested in the house.
+  const report = started && s.hoursToClosest < 0 ? nightReport(house0, house, shelter) : null
 
   const finish = () => {
     // Quitting early is not a free pass: cards and surprises still ahead count as missed.
@@ -303,7 +345,7 @@ export function Replay() {
       mythsPicked: tally.mythsPicked,
       eventsTotal: eventsSeen.length + eventsAhead,
       eventsHandled: eventsSeen.filter((e) => e.ok).length,
-      decoysPacked: packed.filter((id) => (DECOYS as readonly string[]).includes(id)).length,
+      decoysPacked: traps.length,
       finished: progress >= 0.9,
       ...(shelter ? { shelterRight: shelter === shelterRight } : {}),
     }
@@ -315,7 +357,7 @@ export function Replay() {
       .filter((c) => shown.includes(c.hoursBefore) || ahead.includes(c))
       .flatMap((c) => c.steps.map((x) => x.id))
       .filter((id) => !tally.chosen.includes(id))
-    const decoyIds = packed.filter((id) => (DECOYS as readonly string[]).includes(id))
+    const decoyIds = traps
     setRun({ ...record, newBadges, newBest, skippedSteps, decoyIds, shelterChoice: shelter, finalMeters: gauge })
     go('survived')
   }
@@ -325,7 +367,8 @@ export function Replay() {
     return () => window.clearInterval(id)
   }, [])
   const whisperItem = missing.length ? missing[whisperIdx % missing.length] : undefined
-  const showWhisper = whisperItem && (stage === 'terror' || stage === 'landfall')
+  // Whispers only while the night runs: a paused night is still, and a fading word is never read half-visible.
+  const showWhisper = whisperItem && playing && (stage === 'terror' || stage === 'landfall')
 
   // The next plan step that is due at this point in the storm.
   const due = [...plan.timeline].reverse().find((st) => st.hoursBefore >= Math.max(0, s.hoursToClosest))
@@ -385,7 +428,7 @@ export function Replay() {
 
       {!started && <HowTo className="card replay-howto" steps={["night.how1", "night.how2", "night.how3", "night.how4"]} />}
       <Suspense fallback={<div className="map map-loading" aria-hidden="true" />}>
-        <StormMap replay={replay} progress={progress} label={`${t('replay.map')}: ${t('replay.km', { km: Math.round(s.distanceKm) })}`} />
+        <StormMap replay={replay} progress={trackP} label={`${t('replay.map')}: ${t('replay.km', { km: Math.round(s.distanceKm) })}`} />
       </Suspense>
 
       <div className="row controls">
@@ -465,56 +508,28 @@ export function Replay() {
           </p>
         )
       )}
-      <section aria-labelledby="pack-h" className="card">
-        <div className="pack-head">
-          <h2 id="pack-h" className="h2">
-            {t('replay.packed', { done: critical.length - missing.length, total: critical.length })}
-          </h2>
-          {Number.isFinite(slots) && (
-            <output className={`bag${packed.length >= slots ? ' full' : ''}`}>{t('bag.label', { used: packed.length, max: slots })}</output>
-          )}
-        </div>
+      <div className="house-side">
         <p className="household">
-          {t('replay.household', { n: plan.people })}
+          {t('replay.packed', { done: critical.length - missing.length, total: critical.length })} · {t('replay.household', { n: plan.people })}
           {profile.babies > 0 ? ` · 👶 ${profile.babies}` : ''}
           {profile.pets > 0 ? ` · 🐾 ${profile.pets}` : ''}
           {profile.medicalNeeds ? ` · 💊` : ''}
           {profile.mobilityNeeds ? ` · ♿` : ''} · {t(`house.${profile.houseType}` as Key)}
+          {evacuated ? ` · ${t('bag.label', { used: packed.length, max: carSlots })}` : ''}
         </p>
-        {bagMsg ? <p className="bag-msg">{t(bagMsg)}</p> : packed.length === 0 && <p className="muted">{t('replay.tap')}</p>}
-        <div className="pack-grid">
-          {grid.map((g) =>
-            g.kind === 'decoy' ? (
-              // oxlint-disable-next-line jsx-a11y/control-has-associated-label
-              <button key={g.id} type="button" aria-pressed={packed.includes(g.id)} className={`pack decoy${packed.includes(g.id) ? ' on' : ''}`} onClick={() => pack(g.id)}>
-                <DecoyIcon className="pack-icon" id={g.id} size={40} />
-                <span className="pack-text">
-                  <span>{t(`decoy.${g.id}` as Key)}</span>
-                </span>
-              </button>
-            ) : (
-              // The visible item name and quantity are the button's name; the linter cannot see runtime text. axe checks it in tests/e2e/a11y.spec.ts.
-              // oxlint-disable-next-line jsx-a11y/control-has-associated-label
-              <button
-                key={g.k.id}
-                type="button"
-                aria-pressed={packed.includes(g.k.id)}
-                className={`pack${packed.includes(g.k.id) ? ' on' : ''}${g.k.priority === 'critical' && !packed.includes(g.k.id) && (stage === 'terror' || stage === 'landfall') ? ' haunt' : ''}`}
-                onClick={() => pack(g.k.id)}
-              >
-                <KitIcon className="pack-icon" id={g.k.id} size={40} />
-                <span className="pack-text">
-                  <span>{t(`kit.${g.k.id}` as Key)}</span>
-                  <small>
-                    {g.k.quantity} {t(`unit.${g.k.unit}` as Key)}
-                    {calm && g.k.priority === 'critical' ? ` · ${t('hint.must')}` : ''}
-                  </small>
-                </span>
-              </button>
-            ),
-          )}
-        </div>
-      </section>
+        <HouseBoard
+          t={t}
+          setup={house0}
+          house={house}
+          hours={s.hoursToClosest}
+          stage={stage}
+          calm={calm}
+          evacuated={evacuated}
+          note={houseNote}
+          report={report}
+          onTask={onTask}
+        />
+      </div>
 
       {toast && (
         <output className={`surprise ${toast.ok ? "good" : "bad"}`}>

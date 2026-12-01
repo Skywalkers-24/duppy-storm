@@ -22,8 +22,8 @@ test('full flow: start, questions, haunted replay, survived, plan, offline', asy
   await page.screenshot({ path: shot('3-replay-calm') })
   await page.getByRole('button', { name: 'Play' }).click()
 
-  // Pack one critical item while the storm approaches.
-  await page.getByRole('button', { name: /Drinking water/ }).click()
+  // Send the child to find the radio (a must-have) while the storm approaches.
+  await page.getByRole('button', { name: /^Find and test the radio/ }).click()
 
   const stages: string[] = []
   for (let i = 0; i < 40; i++) {
@@ -66,7 +66,7 @@ test('full flow: start, questions, haunted replay, survived, plan, offline', asy
 })
 
 test('calm mode removes flashes and the blackout', async ({ page }) => {
-  await page.goto('/?replaySeconds=5&intro=0&cards=0&unlock=1')
+  await page.goto('/?replaySeconds=10&intro=0&cards=0&unlock=1')
   await page.getByRole('radio', { name: /Maria/ }).check({ force: true })
   await page.getByRole('checkbox', { name: /Gentle mode/ }).check()
   await page.getByRole('button', { name: 'Begin' }).click()

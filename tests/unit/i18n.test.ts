@@ -35,6 +35,6 @@ describe('i18n', () => {
     }
   })
   it('fills placeholders', () => {
-    expect(translate('en', 'replay.packed', { done: 2, total: 5 })).toBe('Packed 2 of 5')
+    expect(translate('en', 'replay.packed', { done: 2, total: 5 })).toBe('Must-haves 2 of 5')
   })
 })

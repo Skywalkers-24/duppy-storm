@@ -38,6 +38,9 @@ Use PBT when a rule must hold for *every* input. The rule is the test. Required 
 - Duppy's Bag: no overlaps, nothing outside the bag, weight limit holds, score never above the knapsack bound.
 - Flood Run: every map is winnable before it is shown, water only rises, the shelter never floods, the same seed gives the same village.
 
+**Hold the House** (`house.property.test.ts`)
+- A worker never works two jobs; nothing finishes after its lock; the clock gives the same result however it is cut into steps; progress only rises; earlier shop trips are never slower; on Easy every must-have can be finished for every household and storm; boosts never lower a meter; pacing puts 75% of the run before landfall.
+
 **Robustness** (`robustness.property.test.ts`)
 - Any JSON in localStorage gives a usable state (shapes checked field by field; the plan still builds).
 - Whispers only name must-haves that are not packed.

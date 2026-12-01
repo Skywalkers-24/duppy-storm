@@ -6,7 +6,7 @@ inclusion: always
 ```
 duppy-storm/
 ├── .kiro/
-│   ├── specs/            requirements.md, design.md, tasks.md for each feature (9 specs)
+│   ├── specs/            requirements.md, design.md, tasks.md for each feature (10 specs)
 │   ├── steering/         rules Kiro follows (this folder)
 │   ├── hooks/            v1 JSON hooks: command hooks (tests, secret guard) and agent hooks (i18n, a11y, sources)
 │   ├── skills/           on-demand workflows: full-check, submission-check
@@ -23,9 +23,10 @@ duppy-storm/
 │   │   ├── flash.ts      lightning rate limiter (WCAG 2.3.1)
 │   │   ├── guidance.ts   every planning number WITH its source
 │   │   ├── plan.ts       generatePlan(profile) -> Plan
-│   │   ├── storm.ts      replay: shift track to the user, interpolate, sample
+│   │   ├── storm.ts      replay: shift track to the user, interpolate, sample, pace (75% of a run before landfall)
 │   │   ├── game.ts       difficulties, decision cards, myths, surprise events, decoys, scores, badges
 │   │   ├── night.ts      The Long Night: meters, shelter-or-evacuate, bag slots, storm ladder, whispers
+│   │   ├── house.ts      Hold the House (Long Night task board): workers, timed jobs, locks, exact clock, night report
 │   │   ├── bag.ts        Duppy's Bag: shapes, placement, weight, score
 │   │   ├── flood.ts      Flood Run: village generator, flood times, pathfinding, square descriptions
 │   │   ├── curve.ts      dread curve for the results chart
@@ -42,10 +43,11 @@ duppy-storm/
 │       ├── ctx.ts        context type and useApp hook
 │       ├── app-context.tsx  provider, theme, persistence (localStorage)
 │       ├── persist.ts    sanitize(): saved state is validated field by field
+│       ├── worker-name.ts  display names for household workers
 │       ├── themes.ts     five stage palettes + contrast helper
 │       ├── assets.ts, kit-icons.ts   image paths
 │       ├── screens/      Intro, Start, Games, Questionnaire, Replay (The Long Night), Bag, Flood, Survived, Plan
-│       ├── components/   Header (Sound and Gentle switches, Disclaimer), StormMap, FloodTile, KitIcon, HowTo, load-map
+│       ├── components/   Header (Sound and Gentle switches, Disclaimer), HouseBoard, StormMap, FloodTile, KitIcon, HowTo, load-map
 │       ├── effects/      RainCanvas, Lightning, Flashlight, Cracks
 │       └── audio/        synth (Web Audio storm), ui-sound (tap sounds), entrance (intro sound)
 ├── scripts/
@@ -54,7 +56,7 @@ duppy-storm/
 │   └── hooks/secret-guard.sh  used by the secret-guard hooks (POSIX sh + grep)
 ├── tests/
 │   ├── unit/             geo, guidance, i18n, storm, contrast, assets, ui-sound
-│   ├── property/         fast-check: dread, plan, game, night, bag-flood, gaps, realism, features, advice, place-name, robustness
+│   ├── property/         fast-check: dread, plan, game, night, bag-flood, gaps, realism, features, advice, place-name, robustness, house
 │   └── e2e/              Playwright + axe: flow, games, features, intro, desktop, desktop-flood, images, a11y
 ├── docs/                 KIRO_WRITEUP.md, DEMO_SCRIPT.md, BLOG.md, SOCIAL.md, SUBMISSION.md
 ├── Dockerfile, Dockerfile.e2e, docker-compose.yml, Makefile

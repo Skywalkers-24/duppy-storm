@@ -14,7 +14,7 @@ This app talks about hurricanes. A wrong sentence can mislead someone in danger.
 6. **No invented data.** Storm tracks come from NOAA HURDAT2 only. If a track cannot be built, label any replacement "illustrative" in the UI and README. Never present made-up coordinates as real.
 7. **Privacy.** No accounts, no analytics, no tracking. Location is used on the device to place the replay. The one exception: "Use my location" sends the position, rounded to 2 decimals (about 1 km), once to OpenStreetMap Nominatim to get a town name, and the screen credits OpenStreetMap. No personal data goes to any AI provider.
 8. **Do not shame.** Missing items are shown as "still missing", not as a failure of the person.
-9. **Game numbers are not guidance.** Bag sizes, carry limits and item weights in `core/bag.ts` and `core/night.ts` are game mechanics. Never present them as official figures.
+9. **Game numbers are not guidance.** Bag sizes, carry limits, item weights, job hours and closing hours in `core/bag.ts`, `core/night.ts` and `core/house.ts` are game mechanics. Never present them as official figures.
 
 ## Wording checklist for any new text
 - Is it a fact? Where is the source?

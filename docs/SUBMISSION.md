@@ -22,7 +22,7 @@ Every hurricane season, people across the Caribbean promise themselves they will
 ### What it does
 - A haunted intro, then you pick your town and one of five real hurricanes (Ivan, Irma, Maria, Dorian, Beryl). The track comes from NOAA's HURDAT2 best-track data and is moved so it hits your town: "What if Maria hit here?" The screen says it is a past storm, not a forecast.
 - Three games, each teaching one lesson:
-  - **The Long Night**: the storm approaches on an offline map. Pack your must-haves, answer timed choice cards where real steps hide among common myths, decide to shelter or evacuate before the roads close, and survive surprise events. A dread meter drives five stages: the interface goes from sunny to near-black with rain, wind, lightning, cracks, a heartbeat, and whispers naming the must-haves you have not packed. At landfall the screen goes dark except for a flashlight under your finger.
+  - **The Long Night**: the storm approaches on an offline map. Beside it, Hold the House: your family are the workers, every job takes hours, and the shops, water and power shut down one by one as the storm nears. Answer timed choice cards where real steps hide among common myths, decide to shelter or evacuate before the roads close, and survive surprise events. A dread meter drives five stages: the interface goes from sunny to near-black with rain, wind, lightning, cracks, a heartbeat, and whispers naming the must-haves you have not packed. At landfall the screen goes dark except for a flashlight under your finger.
   - **Duppy's Bag**: a packing puzzle with real shapes and weights. The bag is always too small, so you learn what matters first.
   - **Flood Run**: lead your family through a flooding village to the shelter. Low roads flood first. Never step into the water.
 - You see what the storm found missing, a dread curve of the night, your score and badges, and a share card.
@@ -40,7 +40,7 @@ React, Vite and TypeScript, with d3-geo and Natural Earth for an offline map, an
 - Game balance against real guidance: on the hardest level the bag could not hold every must-have. A property test now guarantees it always can.
 
 ### Accomplishments
-- 132 unit and property tests and 26 browser tests, all passing, including axe audits on every screen in four languages.
+- 143 unit and property tests and 26 browser tests, all passing, including axe audits on every screen in four languages.
 - Real public data, sourced guidance, no tracking, and it works with no signal.
 
 ### What we learned
