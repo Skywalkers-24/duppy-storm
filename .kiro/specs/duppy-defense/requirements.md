@@ -1,0 +1,34 @@
+# Requirements: Duppy Defense and Grab & Go
+
+## Introduction
+
+Player feedback: the earlier Long Night panels (a packing grid, then the Hold the House task board) were not fun. Hold the House failed with every test green: too much text, doors closing while you read, nothing you could see happen. These two games follow three rules from that failure: one decision at a time, a picture instead of text, and a visible result within a second. They mix proven mechanics (Plants vs. Zombies lanes, 60 Seconds grabbing) with the app's own kit items.
+
+## Glossary
+
+- **Ghost**: a real storm problem (darkness, dry taps, a cut hand, no news, a dying phone, cash only, hunger, medicine running out, a hungry baby, a hungry pet) moving down a lane to the house.
+- **Counter**: the one kit item that answers a ghost.
+- **Floater**: a belonging drifting through the dark house in Grab & Go.
+
+## Requirement 1: Duppy Defense (The Long Night, right panel)
+
+1. THE left panel (map, HUD, meters, choice cards, radio call, controls) SHALL be unchanged.
+2. WHEN the storm runs THEN ghosts SHALL appear in three lanes (window, door, roof) and move toward the house with the storm; pausing SHALL freeze them.
+3. EVERY ghost kind SHALL have exactly one counter, and a counter SHALL never be a decoy.
+4. THE tray SHALL hold the counter of every ghost in the run, plus decoys.
+5. EVERY must-have kit item the household needs SHALL get a ghost.
+6. WHEN the player uses an item on a lane THEN only the counter of the ghost nearest the house SHALL send it away; a wrong item or a decoy SHALL not.
+7. WHEN a ghost is sent away THEN its counter SHALL count as packed (meters, score, results).
+8. WHEN a ghost reaches the house THEN it SHALL get in, lower morale and show what went wrong.
+9. ON Easy, a player who reacts within a quarter of a ghost's lane time SHALL stop every ghost.
+10. Gentle mode SHALL slow ghosts and name the counter under each ghost.
+11. Lanes and items SHALL be native buttons, usable in either order (item then lane, or lane then item), with lane state in text.
+
+## Requirement 2: Grab & Go (replaces Duppy's Bag)
+
+1. Belongings SHALL drift through the dark house and fade; a tap SHALL grab one into the bag.
+2. EVERY must-have SHALL float past at least once, and the bag SHALL hold every must-have.
+3. No more than a handful of items SHALL float at once.
+4. THE bag SHALL never hold more than its slots or the same item twice.
+5. THE score SHALL be 0..100: must-haves 70, useful extras 30, minus 6 per decoy.
+6. Gentle mode SHALL keep items on screen longer.

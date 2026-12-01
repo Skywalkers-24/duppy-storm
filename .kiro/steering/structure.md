@@ -26,8 +26,8 @@ duppy-storm/
 │   │   ├── storm.ts      replay: shift track to the user, interpolate, sample, pace (75% of a run before landfall)
 │   │   ├── game.ts       difficulties, decision cards, myths, surprise events, decoys, scores, badges
 │   │   ├── night.ts      The Long Night: meters, shelter-or-evacuate, bag slots, storm ladder, whispers
-│   │   ├── house.ts      Hold the House (Long Night task board): workers, timed jobs, locks, exact clock, night report
-│   │   ├── bag.ts        Duppy's Bag: shapes, placement, weight, score
+│   │   ├── defense.ts    Duppy Defense (Long Night right panel): ghosts, lanes, one counter item per ghost
+│   │   ├── grab.ts       Grab & Go: floating items, bag slots, score
 │   │   ├── flood.ts      Flood Run: village generator, flood times, pathfinding, square descriptions
 │   │   ├── curve.ts      dread curve for the results chart
 │   │   ├── advice.ts     AI request validation, prompt, output filter, caps, cache (shared with api/)
@@ -43,11 +43,10 @@ duppy-storm/
 │       ├── ctx.ts        context type and useApp hook
 │       ├── app-context.tsx  provider, theme, persistence (localStorage)
 │       ├── persist.ts    sanitize(): saved state is validated field by field
-│       ├── worker-name.ts  display names for household workers
 │       ├── themes.ts     five stage palettes + contrast helper
 │       ├── assets.ts, kit-icons.ts   image paths
-│       ├── screens/      Intro, Start, Games, Questionnaire, Replay (The Long Night), Bag, Flood, Survived, Plan
-│       ├── components/   Header (Sound and Gentle switches, Disclaimer), HouseBoard, StormMap, FloodTile, KitIcon, HowTo, load-map
+│       ├── screens/      Intro, Start, Games, Questionnaire, Replay (The Long Night), Grab, Flood, Survived, Plan
+│       ├── components/   Header (Sound and Gentle switches, Disclaimer), DefenseBoard, StormMap, FloodTile, KitIcon, HowTo, load-map
 │       ├── effects/      RainCanvas, Lightning, Flashlight, Cracks
 │       └── audio/        synth (Web Audio storm), ui-sound (tap sounds), entrance (intro sound)
 ├── scripts/
@@ -56,7 +55,7 @@ duppy-storm/
 │   └── hooks/secret-guard.sh  used by the secret-guard hooks (POSIX sh + grep)
 ├── tests/
 │   ├── unit/             geo, guidance, i18n, storm, contrast, assets, ui-sound
-│   ├── property/         fast-check: dread, plan, game, night, bag-flood, gaps, realism, features, advice, place-name, robustness, house
+│   ├── property/         fast-check: dread, plan, game, night, flood, gaps, realism, features, advice, place-name, robustness, defense-grab
 │   └── e2e/              Playwright + axe: flow, games, features, intro, desktop, desktop-flood, images, a11y
 ├── docs/                 KIRO_WRITEUP.md, DEMO_SCRIPT.md, BLOG.md, SOCIAL.md, SUBMISSION.md
 ├── Dockerfile, Dockerfile.e2e, docker-compose.yml, Makefile

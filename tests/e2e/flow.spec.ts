@@ -22,8 +22,6 @@ test('full flow: start, questions, haunted replay, survived, plan, offline', asy
   await page.screenshot({ path: shot('3-replay-calm') })
   await page.getByRole('button', { name: 'Play' }).click()
 
-  // Send the child to find the radio (a must-have) while the storm approaches.
-  await page.getByRole('button', { name: /^Find and test the radio/ }).click()
 
   const stages: string[] = []
   for (let i = 0; i < 40; i++) {

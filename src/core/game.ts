@@ -1,5 +1,5 @@
 import type { Meters, ShelterChoice } from './night'
-import type { Plan, TimelineStep } from './types'
+import type { TimelineStep } from './types'
 
 /* ------------------------------------------------------------------ */
 /* Difficulty                                                          */
@@ -138,30 +138,8 @@ export const DECOYS = ['tv', 'game_console', 'perfume', 'glass_vase', 'garden_ho
 /** Decoys with their own reason on the results screen (the rest share one). */
 export const DECOY_REASONS: readonly string[] = ['laptop', 'frozen_food', 'candles', 'charcoal_grill']
 
-export interface StormEvent {
-  id: string
-  /** Kit item that handles it. */
-  needs: string
-  /** When it happens, in hours to closest approach. */
-  atHours: number
-}
 
-const EVENT_POOL: { id: string; needs: string }[] = [
-  { id: 'power_out', needs: 'flashlights' },
-  { id: 'water_off', needs: 'water' },
-  { id: 'cut_hand', needs: 'first_aid' },
-  { id: 'phone_dying', needs: 'power_bank' },
-  { id: 'need_news', needs: 'radio' },
-  { id: 'shop_cash_only', needs: 'cash' },
-]
 
-/** Pick `count` distinct events that can be handled by an item in this plan, at distinct hours between 18 h before and 6 h after. */
-export function pickEvents(plan: Plan, count: number, rand: () => number): StormEvent[] {
-  const ids = new Set(plan.kit.map((k) => k.id))
-  const pool = shuffle(EVENT_POOL.filter((e) => ids.has(e.needs)), rand).slice(0, Math.max(0, count))
-  const hours = shuffle([16, 10, 4, 1, -2, -5], rand).slice(0, pool.length).sort((a, b) => b - a)
-  return pool.map((e, i) => ({ ...e, atHours: hours[i] }))
-}
 
 /* ------------------------------------------------------------------ */
 /* Score and badges                                                    */

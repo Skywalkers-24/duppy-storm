@@ -20,8 +20,8 @@ Every season people promise to prepare, then buy water the day before the storm,
 
 | Game | What you do | What it teaches |
 |---|---|---|
-| **The Long Night** | A real NOAA hurricane track closes in on your town on an offline map. Beside it, **Hold the House**: your household are the workers, every job (food run, pharmacy, shutters, filling water, charging phones) takes hours, and the shops, outdoor work, water and power shut at 24, 12, 10 and 6 hours before landfall. Answer timed choice cards where real steps hide among myths, decide to shelter or evacuate, survive surprise events, then read what the storm tested in your house. | Start early: preparation is a race against closing doors |
-| **Duppy's Bag** | A packing puzzle. Every item is a shape with a real weight; the bag is always too small. Rotate, fit, choose. | A go-bag cannot hold everything, so must-haves first |
+| **The Long Night** | A real NOAA hurricane track closes in on your town on an offline map. Beside it, **Duppy Defense**: storm ghosts (darkness, dry taps, a cut hand, no news, a dying phone) come down three lanes to your house. Pick the one kit item that answers each ghost and tap its lane before it gets in. Answer timed choice cards where real steps hide among myths and decide to shelter or evacuate. | Each kit item exists to answer a real problem |
+| **Grab & Go** | The storm is minutes away. Your belongings drift through the dark house and fade. Tap to grab them into a bag that is always too small; decoys waste room. | Must-haves first, under pressure |
 | **Flood Run** | Lead your family through a flooding village to the shelter. Low roads flood first, power lines block streets, a neighbour needs a knock. | Never walk into flood water; leave early, on high ground |
 
 Three difficulties (Easy, Normal, Duppy), five storms on a ladder from weakest to strongest, scores, best runs and seven badges.
@@ -80,7 +80,7 @@ No accounts, no analytics, no cookies. Your household and plan stay in your brow
 
 ## Tests
 
-- **143 unit and property tests** (Vitest + fast-check, 19 files): dread maths, the plan generator, all three games (including Hold the House: one job per worker, locks hold, an exact clock, Easy always winnable) (scores, bag fitting and weight, flood maps always winnable, water only rising), saved-state recovery, the live-storm parser, AI request validation and output filtering, caps, key isolation, colour contrast and translation completeness.
+- **134 unit and property tests** (Vitest + fast-check, 19 files): dread maths, the plan generator, all three games (one counter per ghost, every must-have gets a ghost, Easy always defendable, the Grab & Go bag never overflows) (scores, bag fitting and weight, flood maps always winnable, water only rising), saved-state recovery, the live-storm parser, AI request validation and output filtering, caps, key isolation, colour contrast and translation completeness.
 - **26 browser tests** (Playwright on a Pixel 7 profile and two desktop sizes): the full flow, every dread stage, all three games, offline reload, Gentle mode, the Sound switch, large text, no broken images, and axe audits on every screen in four languages.
 
 ## Data and credits

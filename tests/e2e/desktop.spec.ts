@@ -33,13 +33,12 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
       await page.waitForTimeout(400)
       await fitsWindow(page, 'replay')
       const map = await page.locator('svg.map').boundingBox()
-      const pack = await page.locator('.replay > .house-side').boundingBox()
+      const pack = await page.locator('.replay > .defense-side').boundingBox()
       expect(map!.width, 'map is large').toBeGreaterThan(vp.width * 0.5)
-      expect(pack!.x, 'the task board sits beside the map').toBeGreaterThan(map!.x + map!.width - 1)
-      // The board fits the window; long task lists scroll inside it, never the page.
-      expect(pack!.y + pack!.height, 'the task board is on screen').toBeLessThanOrEqual(vp.height + 1)
+      expect(pack!.x, 'the defense board sits beside the map').toBeGreaterThan(map!.x + map!.width - 1)
+      // The board fits the window; it scrolls inside, never the page.
+      expect(pack!.y + pack!.height, 'the defense board is on screen').toBeLessThanOrEqual(vp.height + 1)
       await page.getByRole('button', { name: 'Play' }).click()
-      await page.getByRole('button', { name: /^Find and test the radio/ }).click()
       await expect(page.locator('.dread-stage')).toHaveText('Terror', { timeout: 20_000 })
       await page.screenshot({ path: shot('2-replay-terror') })
 

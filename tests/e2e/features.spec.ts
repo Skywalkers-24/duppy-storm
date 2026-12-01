@@ -10,38 +10,30 @@ test('every storm is open, listed from weakest to strongest', async ({ page }) =
   await expect(page.locator('.storm-card.selected')).toContainText('Dorian')
 })
 
-test("The Long Night: finished jobs fill the meters, and evacuating limits the car and closes the house jobs", async ({ page }) => {
+test("The Long Night: live meters, and the shelter-or-evacuate call", async ({ page }) => {
   await page.goto("/?replaySeconds=24&intro=0")
   await page.getByRole("button", { name: "Begin" }).click()
   await page.getByRole("button", { name: "Play: The Long Night" }).click()
   await page.getByRole("button", { name: "Skip: typical family" }).click()
   await expect(page.locator(".meters meter")).toHaveCount(4)
-  await expect(page.locator(".house")).not.toContainText("Must have")
-  const supplies = page.getByRole("meter", { name: "Water & food" })
-  const before = Number(await supplies.getAttribute("value"))
-  await page.getByRole("button", { name: /^Fill clean containers/ }).click()
-  await page.getByRole("button", { name: /^Buy food that keeps/ }).click()
   await page.getByRole("button", { name: "Play", exact: true }).click()
-  await expect(page.getByRole("button", { name: /^Fill clean containers/ })).toHaveClass(/done/, { timeout: 15_000 })
-  expect(Number(await supplies.getAttribute("value")), "stored water fills the meter").toBeGreaterThan(before)
   await expect(page.getByRole("heading", { name: /Radio bulletin/ })).toBeVisible({ timeout: 20_000 })
   await page.screenshot({ path: "e2e-artifacts/features-shelter.png" })
   await page.getByRole("button", { name: /Evacuate/ }).click()
-  // Half of 8 is 4, but the car never holds fewer than the 5 must-haves.
-  await expect(page.locator(".household")).toContainText(/Bag \d+ of 5/)
   await expect(page.getByText("You evacuated to a public shelter.")).toBeVisible()
-  await expect(page.getByRole("button", { name: /^Set up a safe inner room/ })).toBeDisabled()
+  await expect(page.locator(".household")).toContainText(/Bag \d+ of 5/)
   await page.getByRole("button", { name: "See what happens" }).click()
   await expect(page.locator(".final-meters")).toContainText("Shelter")
 })
 
-test('Gentle mode shows the "Must have" hints', async ({ page }) => {
-  await page.goto('/?intro=0&cards=0')
+test('Gentle mode names the right kit item under each ghost', async ({ page }) => {
+  await page.goto('/?intro=0&cards=0&replaySeconds=30')
   await page.getByRole('checkbox', { name: /Gentle mode/ }).check()
   await page.getByRole('button', { name: 'Begin' }).click()
   await page.getByRole('button', { name: 'Play: The Long Night' }).click()
   await page.getByRole('button', { name: 'Skip: typical family' }).click()
-  await expect(page.locator('.house')).toContainText('Must have')
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(page.locator('.lane-ghost small').first()).toContainText(' · ', { timeout: 15_000 })
 })
 
 test('Random household makes a new plan and opens the game', async ({ page }) => {
@@ -53,18 +45,8 @@ test('Random household makes a new plan and opens the game', async ({ page }) =>
   await expect(page.locator('svg.map')).toBeVisible()
 })
 
-test("Duppy's Bag counts weight, and the Flood Run map is drawn as a village", async ({ page }) => {
+test("The Flood Run map is drawn as a village", async ({ page }) => {
   await page.goto('/?intro=0')
-  await page.getByRole('button', { name: 'Begin' }).click()
-  await page.getByRole('button', { name: "Play: Duppy's Bag" }).click()
-  await page.getByRole('button', { name: 'Skip: typical family' }).click()
-  await page.getByRole('button', { name: 'Start packing' }).click()
-  await expect(page.getByText('0 of 12 kg')).toBeVisible()
-  await page.getByRole('button', { name: /^Drinking water/ }).click()
-  await page.getByRole('button', { name: 'Space 1, 1', exact: true }).click()
-  await expect(page.getByText('6 of 12 kg')).toBeVisible()
-  await page.screenshot({ path: 'e2e-artifacts/features-bag.png' })
-  await page.locator('.brand').click()
   await page.getByRole('button', { name: 'Begin' }).click()
   await page.getByRole('button', { name: 'Play: Flood Run' }).click()
   await page.getByRole('button', { name: 'Leave the house' }).click()
@@ -80,16 +62,12 @@ test("Duppy's Bag counts weight, and the Flood Run map is drawn as a village", a
   await page.screenshot({ path: 'e2e-artifacts/features-flood.png' })
 })
 
-test("The Long Night: jobs close when their door shuts, and the night report says what held", async ({ page }) => {
-  await page.goto("/?replaySeconds=6&intro=0&cards=0")
+test("The Long Night: a ghost nobody stops gets in, and says what went wrong", async ({ page }) => {
+  await page.goto("/?replaySeconds=8&intro=0&cards=0")
   await page.getByRole("button", { name: "Begin" }).click()
   await page.getByRole("button", { name: "Play: The Long Night" }).click()
   await page.getByRole("button", { name: "Skip: typical family" }).click()
   await page.getByRole("button", { name: "Play", exact: true }).click()
-  await expect(page.locator(".hud .muted")).toContainText("since closest", { timeout: 15_000 })
-  const shop = page.getByRole("button", { name: /^Pharmacy/ })
-  await expect(shop).toBeDisabled()
-  await expect(shop).toContainText("Too late")
-  await expect(page.getByRole("heading", { name: "What the storm tested" })).toBeVisible()
-  await expect(page.locator(".night-report")).toContainText("The house went dark when the power went.")
+  await expect(page.locator(".def-score")).toContainText(/Got in [1-9]/, { timeout: 15_000 })
+  await expect(page.locator(".surprise.bad")).toBeVisible()
 })

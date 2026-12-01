@@ -5,7 +5,7 @@ import { AppProvider } from './ui/app-context'
 import { useApp } from './ui/ctx'
 import { Header } from './ui/components/Header'
 import { Games } from './ui/screens/Games'
-import { Bag } from './ui/screens/Bag'
+import { Grab } from './ui/screens/Grab'
 import { Flood } from './ui/screens/Flood'
 import { stopEntrance } from './ui/audio/entrance'
 import { Intro } from './ui/screens/Intro'
@@ -25,7 +25,7 @@ function Current() {
     case 'games':
       return <Games />
     case 'bag':
-      return <Bag />
+      return <Grab />
     case 'flood':
       return <Flood />
     case 'questions':

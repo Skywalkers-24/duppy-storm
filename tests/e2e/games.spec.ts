@@ -7,9 +7,7 @@ test("The Long Night: a choice card appears under the map; the storm keeps movin
   await page.getByRole("button", { name: "Play: The Long Night" }).click()
   await page.getByRole("button", { name: "Skip: typical family" }).click()
   await expect(page.getByRole("heading", { name: "How to play" })).toBeVisible()
-  // Typical family: 2 adults and 1 child are the team; 14 jobs, the car, and 3 traps on Normal.
-  await expect(page.locator(".crew-member")).toHaveCount(3)
-  await expect(page.locator(".task")).toHaveCount(18)
+  await expect(page.locator(".lane")).toHaveCount(3)
   await page.getByRole("button", { name: "Play", exact: true }).click()
   await expect(page.getByRole("heading", { name: "How to play" })).toHaveCount(0)
   const card = page.locator(".choice-card")
@@ -23,56 +21,47 @@ test("The Long Night: a choice card appears under the map; the storm keeps movin
   await page.screenshot({ path: "e2e-artifacts/games-card.png" })
 })
 
-test("Hold the House: a job takes a person and hours, then gives its supplies; full hands say so", async ({ page }) => {
+test("Duppy Defense: the right kit item sends a ghost away; the wrong one does not", async ({ page }) => {
   await page.goto("/?replaySeconds=40&intro=0&cards=0")
+  // Gentle mode writes the answer under each ghost, so the test can read it.
+  await page.getByRole("checkbox", { name: /Gentle mode/ }).check()
   await page.getByRole("button", { name: "Begin" }).click()
   await page.getByRole("button", { name: "Play: The Long Night" }).click()
   await page.getByRole("button", { name: "Skip: typical family" }).click()
-  // Jobs can be planned before Play: the fastest free adult takes the food run.
-  await page.getByRole("button", { name: /^Buy food that keeps/ }).click()
-  await expect(page.getByRole("button", { name: /^Buy food that keeps/ })).toHaveAttribute("aria-pressed", "true")
-  await expect(page.locator(".house-status")).toContainText("Adult 1 started: Buy food that keeps")
-  await page.getByRole("button", { name: /^Hardware store/ }).click()
-  // Both adults are out; the child cannot go to a shop.
-  await page.getByRole("button", { name: /^Pharmacy/ }).click()
-  await expect(page.locator(".house-status")).toHaveText("Everyone who can do this is busy.")
-  // The child can do light jobs.
-  await page.getByRole("button", { name: /^Find and test the radio/ }).click()
-  await expect(page.locator(".crew-member.busy")).toHaveCount(3)
+  await expect(page.locator(".lane")).toHaveCount(3)
   await page.getByRole("button", { name: "Play", exact: true }).click()
-  await expect(page.getByRole("button", { name: /^Find and test the radio/ })).toHaveClass(/done/, { timeout: 15_000 })
-  await expect(page.locator(".household")).toContainText("Must-haves 1 of")
-  await page.screenshot({ path: "e2e-artifacts/house-board.png" })
+  const lane = page.locator(".lane.busy").first()
+  await expect(lane).toBeVisible({ timeout: 15_000 })
+  await page.getByRole("button", { name: "Pause" }).click()
+  const label = (await lane.locator(".lane-ghost small").first().innerText()).trim()
+  const answer = label.split(" · ").at(-1)!
+  const wrong = page.locator(".def-item").filter({ hasNotText: answer }).first()
+  await wrong.click()
+  await lane.click()
+  await expect(page.locator(".def-note")).toContainText(/does not help|is no use/)
+  await page.locator(".def-item", { hasText: answer }).click()
+  await lane.click()
+  await expect(page.locator(".def-score")).toContainText("Stopped 1")
+  await expect(page.locator(".household")).toContainText("Must-haves")
+  await page.screenshot({ path: "e2e-artifacts/defense.png" })
 })
 
 
-test("Duppy's Bag: place, rotate, remove and zip to a score", async ({ page }) => {
+test("Grab & Go: tap things as they float past; the bag fills and the score shows what was left behind", async ({ page }) => {
   await page.goto('/?intro=0')
   await page.getByRole('button', { name: 'Begin' }).click()
-  await page.getByRole('button', { name: "Play: Duppy's Bag" }).click()
+  await page.getByRole('button', { name: 'Play: Grab & Go' }).click()
   await page.getByRole('button', { name: 'Skip: typical family' }).click()
-  await page.getByRole('button', { name: 'Start packing' }).click()
-  await expect(page.getByText('0 of 16 spaces used')).toBeVisible()
-  // Water is 2 x 2: it fits at the top left.
-  await page.getByRole('button', { name: /^Drinking water/ }).click()
-  await page.getByRole('button', { name: 'Space 1, 1', exact: true }).click()
-  await expect(page.getByText('4 of 16 spaces used')).toBeVisible()
-  // Flashlights are 1 x 2; rotated they are 2 x 1 and fit beside the water.
-  await page.getByRole('button', { name: /^Flashlights/ }).click()
-  await page.getByRole('button', { name: 'Rotate' }).click()
-  await page.getByRole('button', { name: 'Space 3, 1', exact: true }).click()
-  await expect(page.getByText('6 of 16 spaces used')).toBeVisible()
-  // Blankets are 2 x 2: at the right edge they stick out of the bag.
-  await page.getByRole("button", { name: /^Blankets/ }).click()
-  await page.getByRole("button", { name: "Space 4, 3", exact: true }).click()
-  await expect(page.getByText('It does not fit there', { exact: false })).toBeVisible()
-  await page.screenshot({ path: 'e2e-artifacts/games-bag.png' })
-  // Take the water out again.
-  await page.getByRole('button', { name: 'Take out: Drinking water' }).click()
-  await expect(page.getByText('2 of 16 spaces used')).toBeVisible()
-  await page.getByRole('button', { name: 'Zip the bag' }).click()
+  await page.getByRole('button', { name: 'Start grabbing' }).click()
+  const floater = page.locator('.floater').first()
+  await expect(floater).toBeVisible({ timeout: 5_000 })
+  // Floaters drift, so they are never "stable" for Playwright: click where it is now.
+  await floater.click({ force: true })
+  await expect(page.locator('.game-hud')).toContainText('Bag 1 of')
+  await page.screenshot({ path: 'e2e-artifacts/games-grab.png' })
+  await page.getByRole('button', { name: 'See what happens' }).click()
   await expect(page.getByRole('heading', { name: /Storm score \d+ of 100/ })).toBeVisible()
-  await expect(page.getByText('Left behind')).toBeVisible()
+  await expect(page.getByText(/You grabbed \d+ of \d+ must-haves/)).toBeVisible()
 })
 
 test('Flood Run: move with the keys; the water ends the run if you stand still', async ({ page }) => {

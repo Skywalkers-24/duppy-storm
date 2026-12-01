@@ -35,11 +35,11 @@ Use PBT when a rule must hold for *every* input. The rule is the test. Required 
 **Games** (`game`, `night`, `bag-flood`, `gaps`, `realism` property files)
 - Scores stay in 0..100; the same seed gives the same run; every card is reachable.
 - The bag always holds every must-have on every difficulty; evacuating never drops a must-have before a decoy.
-- Duppy's Bag: no overlaps, nothing outside the bag, weight limit holds, score never above the knapsack bound.
 - Flood Run: every map is winnable before it is shown, water only rises, the shelter never floods, the same seed gives the same village.
 
-**Hold the House** (`house.property.test.ts`)
-- A worker never works two jobs; nothing finishes after its lock; the clock gives the same result however it is cut into steps; progress only rises; earlier shop trips are never slower; on Easy every must-have can be finished for every household and storm; boosts never lower a meter; pacing puts 75% of the run before landfall.
+**Duppy Defense and Grab & Go** (`defense-grab.property.test.ts`)
+- Every ghost kind has exactly one counter, never a decoy; the tray always holds every counter; every must-have gets a ghost; only the counter banishes; each ghost ends exactly once; on Easy a slow defender stops every ghost.
+- Grab & Go: every must-have floats past; never more than a handful at once; the bag never overflows or doubles up; grabbing every must-have is a full must-have score. Pacing puts 75% of a run before landfall.
 
 **Robustness** (`robustness.property.test.ts`)
 - Any JSON in localStorage gives a usable state (shapes checked field by field; the plan still builds).

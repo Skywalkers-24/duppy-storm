@@ -12,7 +12,6 @@ import {
   earnedBadges,
   nextCardHour,
   phaseOf,
-  pickEvents,
   rng,
   scoreRecord,
   scoreRun,
@@ -92,20 +91,6 @@ describe('decision cards (properties)', () => {
   })
 })
 
-describe('surprise events (properties)', () => {
-  it('are distinct, at distinct hours in order, and always solvable with an item in the plan', () => {
-    fc.assert(fc.property(profile, fc.integer({ min: 0, max: 6 }), seed, (p, n, s) => {
-      const plan = generatePlan(p)
-      const ev = pickEvents(plan, n, rng(s))
-      const ids = new Set(plan.kit.map((k) => k.id))
-      return ev.length <= n && new Set(ev.map((e) => e.id)).size === ev.length && new Set(ev.map((e) => e.atHours)).size === ev.length &&
-        ev.every((e, i) => ids.has(e.needs) && (i === 0 || ev[i - 1].atHours > e.atHours))
-    }))
-  })
-  it('the same seed gives the same events', () => {
-    fc.assert(fc.property(profile, seed, (p, s) => JSON.stringify(pickEvents(generatePlan(p), 3, rng(s))) === JSON.stringify(pickEvents(generatePlan(p), 3, rng(s)))))
-  })
-})
 
 const record: fc.Arbitrary<RunRecord> = fc.record({
   difficulty: diff, stormId: fc.constantFrom('a', 'b', 'c'),
