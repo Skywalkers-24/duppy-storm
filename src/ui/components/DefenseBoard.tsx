@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   COLS,
   COUNTERS,
@@ -47,6 +47,34 @@ export interface DefenseBoardProps {
   onCollect: (id: number) => void
 }
 
+/** Narrowest packet that still shows its icon, a short name and the cost. */
+const PACKET_MIN = 76
+const PACKET_GAP = 6
+
+/**
+ * Every packet stays visible: the bar wraps into as few rows as the width allows, and the rows are
+ * balanced (10 packets that need two rows become 5 + 5, not 9 + 1). Without ResizeObserver the CSS
+ * auto-fill grid is the fallback.
+ */
+function usePacketColumns(count: number) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [cols, setCols] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const fit = () => {
+      const perRow = Math.max(1, Math.floor((el.clientWidth + PACKET_GAP) / (PACKET_MIN + PACKET_GAP)))
+      const rows = Math.ceil(count / perRow)
+      setCols(Math.max(1, Math.ceil(count / rows)))
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [count])
+  return { ref, cols }
+}
+
 function Badge({ kind }: { kind: GhostKind }) {
   return GHOST_ART.includes(kind) ? (
     <img className="dg-badge" src={img(`event-${kind.replace(/_/g, '-')}.webp`)} alt="" width={36} height={36} />
@@ -69,6 +97,7 @@ export function DefenseBoard({ t, setup, state, progress, dread, calm, started, 
   const lanterns = lanternsOut(setup, state, progress)
   const score = tally(setup, state)
   const d = Math.max(0, Math.min(1, dread / 100))
+  const bar = usePacketColumns(setup.tray.length)
 
   useEffect(() => {
     try {
@@ -117,7 +146,7 @@ export function DefenseBoard({ t, setup, state, progress, dread, calm, started, 
           <span className="prep-orb" aria-hidden="true" />
           <strong>{Math.floor(state.prep)}</strong>
         </p>
-        <div className="packets">
+        <div className="packets" ref={bar.ref} style={bar.cols ? { gridTemplateColumns: `repeat(${bar.cols}, minmax(0, 1fr))` } : undefined}>
           {setup.tray.map((id) => {
             const cost = costOf(id)
             const wait = Math.max(0, (state.ready[id] ?? 0) - progress)

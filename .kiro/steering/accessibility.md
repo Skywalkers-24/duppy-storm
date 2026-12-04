@@ -26,7 +26,7 @@ A horror interface can hurt people if it ignores accessibility. These rules are 
 - The storm map is an image with a text label (`role="img"` + `aria-label`). All map information (distance, category, time to closest) is also in the HUD text.
 - The Flood Run map is drawn and hidden from assistive tech, so a live line describes the four squares around the player ("North: dry street. East: water 20 cm ...") and the distance to the shelter (`describeSquare` in `core/flood.ts`).
 - Stage changes and new choice cards are announced through `output` elements, not by moving focus. Timers announce only at 30, 10 and 5 seconds.
-- Keyboard play: arrow keys in Flood Run, Tab/Enter/R in Duppy's Bag. Shortcuts ignore Ctrl/Cmd/Alt and form controls; no single-letter shortcut moves the player (WCAG 2.1.4).
+- Keyboard play: arrow keys in Flood Run; Tab and Enter in Grab & Go (every floating item is a native button) and Duppy Defense (packets and yard tiles are buttons). Shortcuts ignore Ctrl/Cmd/Alt and form controls; no single-letter shortcut moves the player (WCAG 2.1.4).
 
 ## Language
 - `<html lang>` follows the selected language.

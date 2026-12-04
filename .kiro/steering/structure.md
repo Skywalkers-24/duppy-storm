@@ -57,7 +57,7 @@ duppy-storm/
 │   ├── unit/             geo, guidance, i18n, storm, contrast, assets, ui-sound
 │   ├── property/         fast-check: dread, plan, game, night, flood, gaps, realism, features, advice, place-name, robustness, defense-grab
 │   └── e2e/              Playwright + axe: flow, games, features, intro, desktop, desktop-flood, images, a11y
-├── docs/                 KIRO_WRITEUP.md, DEMO_SCRIPT.md, BLOG.md, SOCIAL.md, SUBMISSION.md
+├── docs/                 KIRO_WRITEUP.md; media/ holds the README banner and screenshots
 ├── Dockerfile, Dockerfile.e2e, docker-compose.yml, Makefile
 └── PLAN.md (in the parent workspace) has the original brief
 ```

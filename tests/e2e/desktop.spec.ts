@@ -34,8 +34,22 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
       await fitsWindow(page, 'replay')
       const map = await page.locator('svg.map').boundingBox()
       const pack = await page.locator('.replay > .defense-side').boundingBox()
-      expect(map!.width, 'map is large').toBeGreaterThan(vp.width * 0.5)
+      expect(map!.width, 'map stays readable').toBeGreaterThan(vp.width * 0.3)
       expect(pack!.x, 'the defense board sits beside the map').toBeGreaterThan(map!.x + map!.width - 1)
+      // The game gets about 60-65% of the width, and every kit packet shows without scrolling.
+      const share = pack!.width / (pack!.x + pack!.width - map!.x)
+      expect(share, 'the game takes 60-65% of the width').toBeGreaterThan(0.57)
+      expect(share).toBeLessThan(0.67)
+      const bar = await page.locator('.packets').evaluate((el) => {
+        const b = el.getBoundingClientRect()
+        const hidden = [...el.querySelectorAll('.packet')].filter((p) => {
+          const r = p.getBoundingClientRect()
+          return r.left < b.left - 1 || r.right > b.right + 1 || r.bottom > b.bottom + 1
+        }).length
+        return { hidden, scroll: el.scrollWidth - el.clientWidth + el.scrollHeight - el.clientHeight }
+      })
+      expect(bar.hidden, 'every kit packet is visible').toBe(0)
+      expect(bar.scroll, 'the packet bar does not scroll').toBeLessThanOrEqual(1)
       // The board fits the window; it scrolls inside, never the page.
       expect(pack!.y + pack!.height, 'the defense board is on screen').toBeLessThanOrEqual(vp.height + 1)
       await page.getByRole('button', { name: 'Play' }).click()
