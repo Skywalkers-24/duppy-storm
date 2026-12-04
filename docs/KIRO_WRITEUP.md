@@ -6,7 +6,7 @@ This file is the Devpost "how Kiro was used" write-up. It only claims what happe
 
 - Built inside **Kiro IDE**: spec-driven development for anything with rules or numbers, vibe coding for visual iteration.
 - **10 specs** (`.kiro/specs/`), **11 steering files**, **11 hooks** (4 command hooks, 7 agent hooks, v1 JSON format), **3 custom agents** (safety, accessibility, code review), **2 skills** (`full-check`, `submission-check`), **3 MCP servers** (2 enabled), all running in Docker.
-- **133 unit and property tests** (Vitest + fast-check, 19 files) and **26 browser tests** (Playwright + axe-core).
+- **133 unit and property tests** (Vitest + fast-check, 19 files) and **27 browser tests** (Playwright + axe-core).
 - A global steering rule makes Kiro run every install, build and test in Docker. The host has no Node or Python toolchain for the project.
 
 ## 1. Kiro IDE, CLI, Web, Crew
