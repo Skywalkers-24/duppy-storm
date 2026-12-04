@@ -173,6 +173,7 @@ export const fr: Dict = {
   'intro.f4.d': 'Fonctionne hors ligne, en quatre langues, avec un mode doux pour qui veut moins de frissons.',
   'start.how': 'Comment ça marche',
   'start.replayIntro': 'Revoir l’introduction',
+  'start.demo': 'Voir la vidéo de démonstration (YouTube)',
   'start.step1': 'Choisissez votre lieu et une vraie tempête.',
   'start.step2': 'Dites-nous qui vit avec vous. Cela prend 10 secondes.',
   'start.step3': 'Jouez une nuit de tempête, puis recevez votre vrai plan.',

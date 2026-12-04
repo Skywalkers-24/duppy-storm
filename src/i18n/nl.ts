@@ -173,6 +173,7 @@ export const nl: Dict = {
   'intro.f4.d': 'Werkt offline, in vier talen, met een zachte modus voor wie minder schrik wil.',
   'start.how': 'Hoe het werkt',
   'start.replayIntro': 'Intro opnieuw bekijken',
+  'start.demo': 'Bekijk de demovideo (YouTube)',
   'start.step1': 'Kies je plaats en een echte storm.',
   'start.step2': 'Vertel wie er bij je woont. Het duurt 10 seconden.',
   'start.step3': 'Speel een stormnacht en krijg daarna je echte plan.',

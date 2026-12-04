@@ -144,9 +144,14 @@ export function Start() {
             <li key={k}>{t(k)}</li>
           ))}
         </ol>
-        <button type="button" className="btn ghost small" onClick={() => go("intro")}>
-          {t("start.replayIntro")}
-        </button>
+        <div className="row">
+          <button type="button" className="btn ghost small" onClick={() => go("intro")}>
+            {t("start.replayIntro")}
+          </button>
+          <a className="btn ghost small" href="https://youtu.be/_1LNAlOpfMc" target="_blank" rel="noopener noreferrer">
+            {t("start.demo")}
+          </a>
+        </div>
       </section>
     </main>
   )

@@ -171,6 +171,7 @@ export const en = {
   'intro.f4.d': 'Works offline, in four languages, with a gentle mode for anyone who wants fewer scares.',
   'start.how': 'How it works',
   'start.replayIntro': 'Watch the intro again',
+  'start.demo': 'Watch the demo video (YouTube)',
   'start.step1': 'Pick your place and a real storm.',
   'start.step2': 'Tell us who lives with you. It takes 10 seconds.',
   'start.step3': 'Play a storm night, then get your real plan.',

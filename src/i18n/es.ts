@@ -173,6 +173,7 @@ export const es: Dict = {
   'intro.f4.d': 'Funciona sin conexión, en cuatro idiomas, con un modo suave para quien quiera menos sustos.',
   'start.how': 'Cómo funciona',
   'start.replayIntro': 'Ver la introducción otra vez',
+  'start.demo': 'Ver el vídeo de demostración (YouTube)',
   'start.step1': 'Elige tu lugar y una tormenta real.',
   'start.step2': 'Dinos quién vive contigo. Son 10 segundos.',
   'start.step3': 'Juega una noche de tormenta y recibe tu plan real.',

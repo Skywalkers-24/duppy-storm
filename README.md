@@ -4,7 +4,8 @@
 
 <p align="center">
   <a href="https://skywalkers-24.github.io/duppy-storm/"><b>▶ Play it</b></a> ·
-  <a href="https://github.com/Skywalkers-24/duppy-storm/releases/download/demo-v1/duppy-storm-demo-voiceover.mp4"><b>🎬 Demo video (2:48)</b></a> ·
+  <a href="https://youtu.be/_1LNAlOpfMc"><b>🎬 Demo video (YouTube, 2:48)</b></a> ·
+  <a href="https://github.com/Skywalkers-24/duppy-storm/releases/tag/demo-v1">MP4 download</a> ·
   <a href="docs/KIRO_WRITEUP.md"><b>How Kiro built it</b></a>
 </p>
 
@@ -25,6 +26,12 @@ Duppy Storm is a hurricane-preparedness game for the Caribbean that plays like s
 Built with Kiro for **Kiroween 2026**, Costume Contest category.
 
 > A planning aid and a game, not an official warning. Always follow your national weather service and civil protection authorities.
+
+## Demo video
+
+[![Duppy Storm demo video on YouTube](https://img.youtube.com/vi/_1LNAlOpfMc/maxresdefault.jpg)](https://youtu.be/_1LNAlOpfMc)
+
+2:48, with narration and the app's own sound. Also as an [MP4 download](https://github.com/Skywalkers-24/duppy-storm/releases/tag/demo-v1).
 
 ## Screenshots
 
