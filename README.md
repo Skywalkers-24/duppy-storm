@@ -6,7 +6,8 @@
   <a href="https://skywalkers-24.github.io/duppy-storm/"><b>▶ Play it</b></a> ·
   <a href="https://youtu.be/_1LNAlOpfMc"><b>🎬 Demo video (YouTube, 2:48)</b></a> ·
   <a href="https://github.com/Skywalkers-24/duppy-storm/releases/tag/demo-v1">MP4 download</a> ·
-  <a href="docs/KIRO_WRITEUP.md"><b>How Kiro built it</b></a>
+  <a href="docs/KIRO_WRITEUP.md"><b>How Kiro built it</b></a> ·
+  <a href="https://dev.to/skywalkers24/i-built-a-hurricane-prep-horror-game-with-kiro-for-the-kiroween-2026-hackathon-2kjj"><b>📝 Blog post</b></a>
 </p>
 
 <p align="center">
@@ -132,7 +133,7 @@ No accounts, no analytics, no cookies. Your household and plan stay in your brow
 | **Skills** | 2 in [`.kiro/skills/`](.kiro/skills) | `full-check` runs every check in Docker; `submission-check` audits the repo against the hackathon rules. |
 | **MCP** | 3 in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json), all in Docker | `fetch` re-reads Ready.gov and NHC sources, `context7` serves library docs, `playwright` is configured but off. |
 
-The full story, including what each piece caught and what failed, is in [docs/KIRO_WRITEUP.md](docs/KIRO_WRITEUP.md).
+The full story, including what each piece caught and what failed, is in [docs/KIRO_WRITEUP.md](docs/KIRO_WRITEUP.md). The build story is also on dev.to: [I built a hurricane-prep horror game with Kiro for the Kiroween 2026 hackathon](https://dev.to/skywalkers24/i-built-a-hurricane-prep-horror-game-with-kiro-for-the-kiroween-2026-hackathon-2kjj).
 
 ## Data and credits
 

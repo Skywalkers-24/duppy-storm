@@ -1,6 +1,6 @@
 # How Kiro was used: Duppy Storm (Kiroween 2026, Costume Contest)
 
-This file is the Devpost "how Kiro was used" write-up. It only claims what happened; the running log at the end is the evidence.
+This file is the Devpost "how Kiro was used" write-up. It only claims what happened; the running log at the end is the evidence. Blog post: https://dev.to/skywalkers24/i-built-a-hurricane-prep-horror-game-with-kiro-for-the-kiroween-2026-hackathon-2kjj
 
 ## Summary
 
