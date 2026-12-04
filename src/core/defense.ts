@@ -12,7 +12,7 @@ import type { Plan } from './types'
  */
 
 export const ROWS = 5
-export const COLS = 7
+export const COLS = 8
 
 /** Ghost kind -> the one kit item that answers it. The first six reuse the surprise-event art and text. */
 export const COUNTERS = {
@@ -63,10 +63,15 @@ export interface DefenseSettings {
   prepPerRun: number
   lanterns: number
 }
+/**
+ * travel is the share of the run a ghost needs to cross the yard. With the default run lengths in
+ * game.ts (100, 90 and 75 s) a ghost takes about 4, 3 and 2.3 seconds per tile, and ghosts arrive
+ * about 13, 9 and 5 seconds apart: time to find the packet and plant it.
+ */
 export const DEFENSE_SETTINGS: Record<Difficulty, DefenseSettings> = {
-  easy: { ghosts: 7, travel: 0.3, decoys: 2, startPrep: 150, prepPerRun: 700, lanterns: 10 },
-  normal: { ghosts: 11, travel: 0.24, decoys: 3, startPrep: 100, prepPerRun: 600, lanterns: 9 },
-  hard: { ghosts: 15, travel: 0.19, decoys: 4, startPrep: 75, prepPerRun: 550, lanterns: 8 },
+  easy: { ghosts: 6, travel: 0.32, decoys: 2, startPrep: 150, prepPerRun: 700, lanterns: 10 },
+  normal: { ghosts: 8, travel: 0.28, decoys: 3, startPrep: 100, prepPerRun: 600, lanterns: 9 },
+  hard: { ghosts: 11, travel: 0.24, decoys: 4, startPrep: 75, prepPerRun: 550, lanterns: 8 },
 }
 export const WARD_COST = 50
 export const DECOY_COST = 25
@@ -234,8 +239,10 @@ export function step(setup: DefenseSetup, st: DefenseState, p: number): { state:
       const before = s.x[g.id]
       const after = before - speed * dt
       s.x[g.id] = after
-      // A ward meets a ghost when the ghost's front reaches the ward's tile.
-      const w = s.wards.find((x) => x.row === g.row && x.charges > 0 && before > x.col + 0.5 && after <= x.col + 0.5)
+      // A ward meets a ghost while the ghost's front is inside the ward's tile, so a ward planted on
+      // the tile the ghost is walking through still works. The test is an overlap of the distance
+      // walked in this slice with the tile, so no slice size can skip a ward.
+      const w = s.wards.find((x) => x.row === g.row && x.charges > 0 && before > x.col && after <= x.col + 1)
       if (w) {
         if (COUNTERS[g.kind] === w.item) {
           s.outcome[g.id] = 'banished'

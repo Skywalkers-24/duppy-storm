@@ -12,3 +12,4 @@
 - [x] 6. End-to-end tests: right and wrong item, a ghost getting in, Gentle hints, Grab & Go grab and score
 - [x] 7. Checkpoint: `make check` and `make e2e` pass
 - [ ] 8. Play-test on a real phone and tune ghost speed and item life
+- [x] 9. Easier yard (Requirement 1c): 8 columns, longer runs and slower ghosts, the answer under every ghost, glowing packets, green target tiles, drag and drop, a ward that works on the ghost's own tile; e2e for the hint, the glow and a drag

@@ -13,7 +13,7 @@ import {
   type DecisionCard,
   type RunRecord,
 } from '../../core/game'
-import { GHOST_ART, collect, emptyDefense, isDecoy, place, setupDefense, step, tally as defenseTally, type DefenseState, type GhostKind } from '../../core/defense'
+import { GHOST_ART, collect, emptyDefense, isDecoy, place, setupDefense, step, tally as defenseTally, type DefenseState, type GhostKind, type PlaceResult } from '../../core/defense'
 import { METER_IDS, SHELTER_CARD_HOURS, SHELTER_DEADLINE_HOURS, keepWhenTrimmed, meters, shelterAdvice, slotsAfter, whisperCandidates, type ShelterChoice } from '../../core/night'
 import { STORMS } from '../../data/storms'
 import type { Key } from '../../i18n'
@@ -104,7 +104,7 @@ export function Replay() {
 
   const kitName = (item: string) => t((isDecoy(item) ? `decoy.${item}` : `kit.${item}`) as Key)
   /** Plant a kit packet on a tile. */
-  const onPlace = (item: string, row: number, col: number) => {
+  const onPlace = (item: string, row: number, col: number): PlaceResult => {
     const r = place(defense0, defenseRef.current, item, row, col, progressRef.current)
     if (r.result === 'placed') {
       defenseRef.current = r.state
@@ -115,6 +115,7 @@ export function Replay() {
       playUi('error')
       setDefNote(t(`def.${r.result === 'outside' ? 'occupied' : r.result}` as Key, { item: kitName(item) }))
     }
+    return r.result
   }
   const onCollect = (id: number) => {
     defenseRef.current = collect(defense0, defenseRef.current, id, progressRef.current)

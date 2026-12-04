@@ -7,7 +7,7 @@ test("The Long Night: a choice card appears under the map; the storm keeps movin
   await page.getByRole("button", { name: "Play: The Long Night" }).click()
   await page.getByRole("button", { name: "Skip: typical family" }).click()
   await expect(page.getByRole("heading", { name: "How to play" })).toBeVisible()
-  await expect(page.locator(".ytile")).toHaveCount(35)
+  await expect(page.locator(".ytile")).toHaveCount(40)
   await page.getByRole("button", { name: "Play", exact: true }).click()
   await expect(page.getByRole("heading", { name: "How to play" })).toHaveCount(0)
   const card = page.locator(".choice-card")
@@ -28,7 +28,7 @@ test("Duppy Defense: plant the right kit item in a ghost's row and it stops the 
   await page.getByRole("button", { name: "Begin" }).click()
   await page.getByRole("button", { name: "Play: The Long Night" }).click()
   await page.getByRole("button", { name: "Skip: typical family" }).click()
-  await expect(page.locator(".ytile")).toHaveCount(35)
+  await expect(page.locator(".ytile")).toHaveCount(40)
   await expect(page.locator(".packet").first()).toBeVisible()
   await page.getByRole("button", { name: "Play", exact: true }).click()
   const ghost = page.locator(".dg").first()
@@ -39,14 +39,14 @@ test("Duppy Defense: plant the right kit item in a ghost's row and it stops the 
   const gy = (await ghost.boundingBox())!.y + (await ghost.boundingBox())!.height / 2
   let row = 0
   for (let r = 0; r < 5; r++) {
-    const b = (await page.locator(".ytile").nth(r * 7).boundingBox())!
+    const b = (await page.locator(".ytile").nth(r * 8).boundingBox())!
     if (gy >= b.y && gy <= b.y + b.height) row = r
   }
   // A useless item further out gets knocked over; the right one nearer the house stops the ghost.
   await page.locator(".packet").filter({ hasNotText: answer }).first().click()
-  await page.locator(".ytile").nth(row * 7 + 4).click()
+  await page.locator(".ytile").nth(row * 8 + 5).click()
   await page.locator(".packet", { hasText: answer }).click()
-  await page.locator(".ytile").nth(row * 7 + 1).click()
+  await page.locator(".ytile").nth(row * 8 + 1).click()
   await expect(page.locator(".ytile .ward")).toHaveCount(2)
   await page.screenshot({ path: "e2e-artifacts/defense.png" })
   for (const theme of ["beach", "rainforest", "harbour", "hills", "village"]) {
@@ -58,6 +58,36 @@ test("Duppy Defense: plant the right kit item in a ghost's row and it stops the 
   await expect(page.locator(".household")).toContainText("Must-haves 1 of")
 })
 
+
+test.describe('desktop', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 })
+  test('Duppy Defense: drag a packet onto a green tile in front of its ghost and it is planted there', async ({ page }) => {
+    await page.goto('/?replaySeconds=60&intro=0&cards=0')
+    await page.getByRole('button', { name: 'Begin' }).click()
+    await page.getByRole('button', { name: 'Play: The Long Night' }).click()
+    await page.getByRole('button', { name: 'Skip: typical family' }).click()
+    await expect(page.locator('.ytile')).toHaveCount(40)
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
+    const ghost = page.locator('.dg').first()
+    await expect(ghost).toBeVisible({ timeout: 15_000 })
+    await page.getByRole('button', { name: 'Pause' }).click()
+    const answer = (await ghost.locator('.dg-hint').innerText()).trim()
+    const from = (await page.locator('.packet.needed', { hasText: answer }).boundingBox())!
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(from.x + from.width / 2 + 24, from.y + from.height / 2 + 24, { steps: 4 })
+    // While dragging, the tiles in front of the ghost turn green.
+    const target = page.locator('.ytile.match').first()
+    await expect(target).toBeVisible()
+    const to = (await target.boundingBox())!
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 })
+    await expect(target).toHaveClass(/\bdrop\b/)
+    await page.screenshot({ path: 'e2e-artifacts/defense-drag.png' })
+    await page.mouse.up()
+    await expect(page.locator('.ytile .ward')).toHaveCount(1)
+    await expect(page.locator('.yard-note')).toContainText(`${answer} planted`)
+  })
+})
 
 test("Grab & Go: tap things as they float past; the bag fills and the score shows what was left behind", async ({ page }) => {
   await page.goto('/?intro=0')

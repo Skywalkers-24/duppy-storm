@@ -26,14 +26,17 @@ test("The Long Night: live meters, and the shelter-or-evacuate call", async ({ p
   await expect(page.locator(".final-meters")).toContainText("Shelter")
 })
 
-test('Gentle mode names the right kit item under each ghost', async ({ page }) => {
+test('every ghost names the kit item that stops it, and that packet glows', async ({ page }) => {
   await page.goto('/?intro=0&cards=0&replaySeconds=30')
-  await page.getByRole('checkbox', { name: /Gentle mode/ }).check()
   await page.getByRole('button', { name: 'Begin' }).click()
   await page.getByRole('button', { name: 'Play: The Long Night' }).click()
   await page.getByRole('button', { name: 'Skip: typical family' }).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
-  await expect(page.locator('.dg-hint').first()).toBeVisible({ timeout: 15_000 })
+  const hint = page.locator('.dg .dg-hint').first()
+  await expect(hint).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Pause' }).click()
+  const answer = (await hint.innerText()).trim()
+  await expect(page.locator('.packet.needed', { hasText: answer })).toBeVisible()
 })
 
 test('Random household makes a new plan and opens the game', async ({ page }) => {

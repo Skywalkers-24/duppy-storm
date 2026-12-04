@@ -4,6 +4,7 @@ import { playUi, setUiGentle, soundFor } from './ui/audio/ui-sound'
 import { AppProvider } from './ui/app-context'
 import { useApp } from './ui/ctx'
 import { Header } from './ui/components/Header'
+import { ScreenBoundary } from './ui/components/ScreenBoundary'
 import { Games } from './ui/screens/Games'
 import { Grab } from './ui/screens/Grab'
 import { Flood } from './ui/screens/Flood'
@@ -77,7 +78,20 @@ function Screens() {
       </a>
       <Header />
       <motion.div className="screen-wrap" key={screen} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
-        <Current />
+        <ScreenBoundary
+          fallback={
+            <main className="screen" id="main">
+              <section className="card stack">
+                <h1 className="h2">{t('error.title')}</h1>
+                <button type="button" className="btn primary" onClick={() => window.location.reload()}>
+                  {t('error.reload')}
+                </button>
+              </section>
+            </main>
+          }
+        >
+          <Current />
+        </ScreenBoundary>
       </motion.div>
     </MotionConfig>
   )

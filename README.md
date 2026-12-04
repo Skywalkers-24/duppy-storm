@@ -30,7 +30,7 @@ Built with Kiro for **Kiroween 2026**, Costume Contest category.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/long-night.jpg" alt="The Long Night: a hurricane track on a map of the Caribbean beside the Duppy Defense yard, where storm ghosts walk toward the house"><br><b>The Long Night.</b> A real NOAA track closes in on your town. On the right, Duppy Defense: plant the kit item that stops each storm ghost.</td>
+    <td width="50%"><img src="docs/media/long-night.jpg" alt="The Long Night: a hurricane track on a map of the Caribbean beside the Duppy Defense yard. A Dry taps ghost shows Drinking water under it, and that packet is being dragged onto a green row"><br><b>The Long Night.</b> A real NOAA track closes in on your town. On the right, Duppy Defense: each ghost shows the item that stops it; drag that packet onto a green tile in its path.</td>
     <td width="50%"><img src="docs/media/landfall.jpg" alt="Landfall: the screen is almost dark and the text reads You forgot the drinking water"><br><b>Landfall.</b> The power goes, the screen goes dark, and the items you forgot whisper.</td>
   </tr>
   <tr>
@@ -51,7 +51,7 @@ Every season people promise to prepare, then buy water the day before the storm,
 
 | Game | What you do | What it teaches |
 |---|---|---|
-| **The Long Night** | A real NOAA hurricane track closes in on your town on an offline map. Beside it, **Duppy Defense**: a lane-defense yard in five themes (village, beach, rainforest, harbour, hill town). Storm ghosts (darkness, dry taps, a cut hand, no news, a dying phone) walk toward your house; spend prep points to plant the kit item that stops each one, and tap lanterns for more. Timed choice cards hide real steps among myths, and you decide to shelter or evacuate. | Each kit item exists to answer a real problem |
+| **The Long Night** | A real NOAA hurricane track closes in on your town on an offline map. Beside it, **Duppy Defense**: a lane-defense yard in five themes (village, beach, rainforest, harbour, hill town). Storm ghosts (darkness, dry taps, a cut hand, no news, a dying phone) walk toward your house. Each ghost shows the kit item that stops it and that packet glows: drag it into the ghost's path (or tap it, then a tile) and tap lanterns for more points. Timed choice cards hide real steps among myths, and you decide to shelter or evacuate. | Each kit item exists to answer a real problem |
 | **Grab & Go** | The storm is minutes away. Your belongings drift through the dark house and fade. Tap to grab them into a bag that is always too small; decoys waste room. | Must-haves first, under pressure |
 | **Flood Run** | Lead your family through a flooding village to the shelter. Low roads flood first, power lines block streets, a neighbour needs a knock. | Never walk into flood water; leave early, on high ground |
 
