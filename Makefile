@@ -28,3 +28,10 @@ e2e:
 # Optimise the original art pack in assets-src/ into public/img (sharp in a throwaway container)
 .PHONY: images
 images: ; $(DOCKER) run --rm -v "$(PWD)":/app -w /app node:26 sh -c "npm i --silent --no-audit --no-fund --prefix /tmp/sharp sharp && node scripts/optimize-images.mjs"
+# Demo video: raw Full HD clips with sound in demo-video/raw (never edited), the cut in demo-video/
+.PHONY: demo-image demo-record demo-edit
+demo-image: ; $(DOCKER) build -f Dockerfile.demo -t duppy-storm:demo .
+demo-record: demo-image
+	$(DOCKER) run --rm --ipc=host --shm-size=2g -v "$(PWD)":/app -v /app/node_modules duppy-storm:demo sh scripts/demo/record.sh $(CLIPS)
+demo-edit:
+	$(DOCKER) run --rm --ipc=host -v "$(PWD)":/app -v /app/node_modules duppy-storm:demo sh scripts/demo/edit.sh

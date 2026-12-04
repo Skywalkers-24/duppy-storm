@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://skywalkers-24.github.io/duppy-storm/"><b>▶ Play it</b></a> ·
-  <b>Video:</b> <i>YouTube link</i> ·
+  <a href="https://github.com/Skywalkers-24/duppy-storm/releases/download/demo-v1/duppy-storm-demo-voiceover.mp4"><b>🎬 Demo video (2:48)</b></a> ·
   <a href="docs/KIRO_WRITEUP.md"><b>How Kiro built it</b></a>
 </p>
 

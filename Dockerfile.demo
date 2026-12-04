@@ -1,0 +1,9 @@
+# Demo video: Chromium on a virtual Full HD screen (Xvfb) with sound (PulseAudio), captured by ffmpeg,
+# then edited with ffmpeg. Docker only; see scripts/demo/ and `make demo-record` / `make demo-edit`.
+FROM mcr.microsoft.com/playwright:v1.65.1-noble
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg pulseaudio pulseaudio-utils xvfb \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
