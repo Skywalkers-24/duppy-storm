@@ -119,7 +119,7 @@ No accounts, no analytics, no cookies. Your household and plan stay in your brow
 ## Tests
 
 - **133 unit and property tests** (Vitest + fast-check, 19 files): dread maths, the plan generator, all three games (one counter per ghost, every must-have gets a ghost, Easy always defendable, the Grab & Go bag never overflows, flood maps always winnable, water only rising), saved-state recovery, the live-storm parser, AI request validation and output filtering, caps, key isolation, colour contrast and translation completeness.
-- **26 browser tests** (Playwright on a Pixel 7 profile and two desktop sizes): the full flow, every dread stage, all three games, the desktop layout (the game takes 60-65% of the width and every kit packet shows without scrolling), offline reload, Gentle mode, the Sound switch, large text, no broken images, and axe audits on every screen in four languages.
+- **27 browser tests** (Playwright on a Pixel 7 profile and two desktop sizes): the full flow, every dread stage, all three games, the desktop layout (the game takes 60-65% of the width and every kit packet shows without scrolling), dragging a kit packet onto a tile, offline reload, Gentle mode, the Sound switch, large text, no broken images, and axe audits on every screen in four languages.
 
 ## How Kiro was used
 
