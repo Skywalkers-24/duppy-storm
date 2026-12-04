@@ -13,3 +13,4 @@
 - [x] 7. Checkpoint: `make check` and `make e2e` pass
 - [ ] 8. Play-test on a real phone and tune ghost speed and item life
 - [x] 9. Easier yard (Requirement 1c): 8 columns, longer runs and slower ghosts, the answer under every ghost, glowing packets, green target tiles, drag and drop, a ward that works on the ghost's own tile; e2e for the hint, the glow and a drag
+- [x] 10. Pace, second pass: runs of 70/60/50 s, about 1.35 s per tile and a ghost every 3.6 s on Normal (the first pass, 100/90/75 s, left players waiting)

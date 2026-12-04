@@ -65,13 +65,14 @@ export interface DefenseSettings {
 }
 /**
  * travel is the share of the run a ghost needs to cross the yard. With the default run lengths in
- * game.ts (100, 90 and 75 s) a ghost takes about 4, 3 and 2.3 seconds per tile, and ghosts arrive
- * about 13, 9 and 5 seconds apart: time to find the packet and plant it.
+ * game.ts (70, 60 and 50 s) a ghost takes about 1.9, 1.35 and 1 second per tile, and a new ghost
+ * comes about every 5.5, 3.6 and 2.6 seconds. Each ghost shows the item that stops it, so a quick
+ * pace does not turn the choice into a guess.
  */
 export const DEFENSE_SETTINGS: Record<Difficulty, DefenseSettings> = {
-  easy: { ghosts: 6, travel: 0.32, decoys: 2, startPrep: 150, prepPerRun: 700, lanterns: 10 },
-  normal: { ghosts: 8, travel: 0.28, decoys: 3, startPrep: 100, prepPerRun: 600, lanterns: 9 },
-  hard: { ghosts: 11, travel: 0.24, decoys: 4, startPrep: 75, prepPerRun: 550, lanterns: 8 },
+  easy: { ghosts: 10, travel: 0.22, decoys: 2, startPrep: 150, prepPerRun: 700, lanterns: 10 },
+  normal: { ghosts: 13, travel: 0.18, decoys: 3, startPrep: 100, prepPerRun: 650, lanterns: 9 },
+  hard: { ghosts: 15, travel: 0.16, decoys: 4, startPrep: 75, prepPerRun: 550, lanterns: 8 },
 }
 export const WARD_COST = 50
 export const DECOY_COST = 25
@@ -79,7 +80,7 @@ export const LANTERN_PREP = 25
 export const WARD_CHARGES = 2
 /** A packet must recharge for this share of the run before it can be planted again. */
 export const RECHARGE = 0.035
-export const FIRST_AT = 0.06
+export const FIRST_AT = 0.04
 export const LAST_AT = 0.82
 /** Gentle mode: ghosts walk this much slower. */
 export const GENTLE_SLOW = 1.5

@@ -34,7 +34,7 @@ Player feedback: the earlier Long Night panels (a packing grid, then the Hold th
 6. EVERY tile SHALL be a native button named with its row, tile and contents; the ghosts in each row SHALL also be listed in text.
 ## Requirement 1c: Easier to play (third version, after player feedback: ghosts too fast, too little time, hard to tell which item stops which ghost)
 1. THE yard SHALL be 5 rows by 8 tiles.
-2. THE Long Night SHALL last 100, 90 and 75 seconds by default on Easy, Normal and Duppy, and a ghost SHALL take about 4, 3 and 2.3 seconds per tile, with fewer ghosts (6, 8, 11).
+2. THE Long Night SHALL last 70, 60 and 50 seconds by default on Easy, Normal and Duppy. A ghost SHALL take about 1.9, 1.35 and 1 second per tile, and a new ghost SHALL come about every 5.5, 3.6 and 2.6 seconds (10, 13 and 15 ghosts). A first try at 100, 90 and 75 seconds was too slow: players waited between ghosts.
 3. EVERY ghost SHALL show the icon and name of the kit item that stops it, on every difficulty.
 4. WHILE a ghost is on the yard or about to step in, ITS packet SHALL glow and show the ghost's badge.
 5. WHILE a packet is picked or dragged, THE tiles where it would stop a ghost that needs it (that ghost's row, in front of it) SHALL turn green.
